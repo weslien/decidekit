@@ -1,0 +1,4 @@
+include LICENSE NOTICE README.md AGENTS.md pyproject.toml setup.py
+recursive-include skills *.md
+recursive-include examples *.py
+recursive-include tests *.py

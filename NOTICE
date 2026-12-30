@@ -1,0 +1,9 @@
+Decidekit is an independent, dependency-free implementation of the
+SystemOne/Jev decision-request pattern. It contains no model weights, model
+code, credentials, or provider-specific deployment configuration.
+
+SystemOne, Jev, Clef, and other product names belong to their respective owners.
+No endorsement is implied. Refer to each endpoint provider's terms and model
+license. This package is licensed under Apache-2.0; see LICENSE.
+
+Copyright 2026 weslien.
