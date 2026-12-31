@@ -1,0 +1,17 @@
+{
+  "name": "decidekit-wasm",
+  "type": "module",
+  "description": "WASM bindings for Decidekit core and SystemOne client",
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "files": [
+    "decidekit_wasm_bg.wasm",
+    "decidekit_wasm.js",
+    "decidekit_wasm.d.ts"
+  ],
+  "main": "decidekit_wasm.js",
+  "types": "decidekit_wasm.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}

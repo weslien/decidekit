@@ -79,6 +79,7 @@ Keep `contracts/` as the compatibility boundary. Run `python3 contracts/run_all.
 - **Node:** use N-API camelCase names, populate criteria from current options, and await each suggestion before the matching transition. macOS needs dynamic lookup for N-API symbols.
 - **WASM:** enable UUID `js` randomness and use `js_sys::Date::now()`. Keep network I/O outside the deterministic core and inject each async suggestion before transition.
 - **UI:** preserve form values before rendering, label offline rules explicitly, require CORS for connected mode, and test mobile overflow and keyboard focus.
+- **Static terminal:** run `PYTHONUNBUFFERED=1 python3 website/build.py --test` and `python3 website/build.py --pages`. TinyGPU/TinyCPU are hand-weighted demo scorers, not Clef; remote failures must remain visible, local mode must make no external requests, and materialized DuckDB tables are browser-session only.
 - **All distributions:** run the same `contracts/` fixtures and never claim an unimplemented transport or UI is complete.
 
 ## Troubleshooting

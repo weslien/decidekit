@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Decidekit: a retro-modern, WebGPU-powered decision interview with full context and real DuckDB-WASM output.">
+  <title>DECIDEKIT // CONTEXT IS THE INTERFACE</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">D/K</span><span>DECIDEKIT<small>DECISION SYSTEMS // STATIC TERMINAL</small></span></div>
+    <div class="badges"><span id="render-mode" class="badge">BOOT // RASTER</span><span id="model-mode" class="badge">BOOT // MODEL</span><button id="motion-toggle" class="badge button-plain" data-action="motion" type="button">MOTION: ON</button><button id="sound-toggle" class="badge button-plain" data-action="sound" type="button">SOUND: OFF</button></div>
+  </header>
+  <div class="ticker ticker-top" aria-hidden="true"><div>CHOICE → CONTEXT → CONFIRM → COMPUTE → COMMIT&nbsp;&nbsp;&nbsp; CHOICE → CONTEXT → CONFIRM → COMPUTE → COMMIT&nbsp;&nbsp;&nbsp; CHOICE → CONTEXT → CONFIRM → COMPUTE → COMMIT&nbsp;&nbsp;&nbsp;</div></div>
+  <main class="layout">
+    <aside class="rail">
+      <p class="kicker">DECISION MAP // 08 STAGES</p>
+      <nav id="timeline" aria-label="Decision stages"></nav>
+      <section class="rail-card"><p class="kicker">CORE // RUST + WASM</p><p>One deterministic state machine. Python, Node, WASM, and this terminal share the same transition contracts.</p><a href="https://github.com/weslien/decidekit" target="_blank" rel="noopener">GITHUB // DECIDEKIT ↗</a></section>
+      <section class="rail-card"><p class="kicker">MODEL CARD // TINY-1</p><p>16 context features → 8 tanh units → option affinities → softmax. Hand-weighted demo parameters, not Clef weights.</p></section>
+    </aside>
+    <section class="terminal">
+      <div class="visual">
+        <canvas id="raster" role="img" aria-label="Animated pixel raster for the current decision stage"></canvas>
+        <canvas id="ascii" role="img" aria-label="Animated ASCII art for the current decision stage"></canvas>
+        <div class="visual-label"><span>LIVE RASTER // ASCII</span><span id="art-label">BOOT // FRAME 00</span></div>
+      </div>
+      <div class="decision">
+        <p id="step-kicker" class="kicker">00 // INITIALIZE</p>
+        <h1 id="step-title">Make the next decision.</h1>
+        <p id="step-instruction" class="instruction">Every answer changes the options and the model context that follows.</p>
+        <div id="options" class="options" role="radiogroup" aria-label="Decision options"></div>
+        <div id="review" hidden></div>
+        <div id="controls" class="controls"></div>
+      </div>
+    </section>
+    <aside class="context-panel">
+      <p class="kicker">MODEL CONTEXT // LIVE TAPE</p>
+      <div id="history" class="history"></div>
+      <pre id="context" tabindex="0" aria-label="Full model context including prior decisions"></pre>
+      <section id="model-card" class="model-card"></section>
+      <section class="rail-card context-note"><p class="kicker">PRIVACY // BY DESIGN</p><p>Local mode keeps intent and schema on this device. Remote mode sends the displayed context to your chosen SystemOne endpoint. No credentials are logged.</p></section>
+    </aside>
+  </main>
+  <footer class="statusbar"><div id="status"></div><div class="ticker ticker-bottom" aria-hidden="true"><div>CONTEXT IS THE INTERFACE // CONFIRM BEFORE COMPUTE // CONTEXT IS THE INTERFACE // CONFIRM BEFORE COMPUTE //</div></div></footer>
+  <div id="intro" class="intro">
+    <section class="intro-card">
+      <p class="kicker">A STATIC DECISION TERMINAL // WEBGPU + DUCKDB-WASM</p>
+      <h1>THINK IN<br><span>DEPENDENCIES.</span></h1>
+      <p class="intro-copy">A retro-modern interview where every answer becomes part of the next model context. Score options locally on WebGPU, override them yourself, then compute the resulting pipeline on real embedded rows.</p>
+      <label class="input-label" for="intent"> CLEAR GOAL // INTENT<textarea id="intent">Build and asynchronously materialize pending spend by stage. Allow compatible additive updates and keep 500 rows.</textarea></label>
+      <details class="remote-config"><summary>REMOTE SYSTEMONE // OPTIONAL</summary><div class="config-grid"><label class="input-label" for="endpoint">ENDPOINT<input id="endpoint" placeholder="https://gateway.example/v1/systemone" autocomplete="off"></label><label class="input-label" for="model">MODEL<input id="model" value="Cloudflare/clef-flash" autocomplete="off"></label><label class="input-label" for="token">TOKEN // OPTIONAL<input id="token" type="password" autocomplete="off"></label></div><p>Remote mode requires endpoint CORS. Leave endpoint blank for the local WebGPU/CPU model.</p></details>
+      <button type="button" class="button primary begin-button" data-action="begin">INITIALIZE DECISION FLOW →</button>
+      <div class="intro-meta"><span>WEBGPU DECISION MODEL</span><span>ASCII + RASTER ANIMATION</span><span>REAL DUCKDB OUTPUT</span></div>
+    </section>
+  </div>
+  <div id="fatal" class="fatal" role="alert" hidden></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

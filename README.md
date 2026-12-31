@@ -104,6 +104,23 @@ python3 ui/build.py --test
 
 See `rust/README.md`, `contracts/README.md`, `rust/bindings/python/README.md`, `rust/bindings/node/README.md`, `rust/bindings/wasm/README.md`, and `ui/README.md` for APIs, platform notes, and build commands. Generated `rust/target`, `ui/pkg`, `ui/dist`, and the Node `.node` binary are ignored; build them with the commands above.
 
+## Static WebGPU decision terminal
+
+[`website/`](website/README.md) is a self-contained retro-modern static demo with animated ASCII/raster layers, seven dependent model-question stages plus review, manual overrides, backtracking, and real DuckDB-WASM execution on embedded rows. `TinyGPU-1` runs local WGSL compute with a labeled `TinyCPU-1` fallback; its hand-weighted demo parameters are not Clef weights. Optional remote SystemOne scoring is explicitly configured and never falls back silently.
+
+```bash
+# Build, then run the WebGPU/CPU, context, override, remote, reduced-motion, and mobile checks
+PYTHONUNBUFFERED=1 python3 website/build.py --test
+
+# Preview locally
+python3 -m http.server 8000 --directory website/dist
+
+# Generate the static GitHub Pages artifact in docs/
+python3 website/build.py --pages
+```
+
+The default flow materializes a browser-session table, not durable external storage. All runtime assets are vendored and checksum-verified; local mode needs no CDN or credentials. See the [website guide](website/README.md) for privacy, hosting, and verification details.
+
 ## Agent skills
 
 Read **[AGENTS.md](AGENTS.md)** and **[skills/decidekit/SKILL.md](skills/decidekit/SKILL.md)** for design, security, troubleshooting, and evaluation checklists. The short version: constrain options, minimize state, validate suggestions, require confirmation, journal overrides, and measure real usage.

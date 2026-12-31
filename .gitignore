@@ -9,3 +9,5 @@ rust/target/
 ui/pkg/
 ui/dist/
 rust/bindings/node/decidekit_node.node
+website/dist/
+website/pkg/
