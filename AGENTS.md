@@ -21,4 +21,4 @@ PYTHONPATH=src python3 -m unittest discover -s tests -v
 python3 examples/pipeline_interview.py --allow-rules  # labeled offline preview
 ```
 
-Read `skills/decidekit/SKILL.md` before designing a production integration.
+Read `skills/decidekit/SKILL.md` before designing a production integration. For Rust or cross-language changes, run `python3 contracts/run_all.py` and keep the shared fixtures identical across implementations.

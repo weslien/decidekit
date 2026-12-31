@@ -1,0 +1,22 @@
+[package]
+name = "decidekit-python"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "PyO3 binding for decidekit-core"
+
+[lib]
+name = "decidekit_rust"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+decidekit-core = { path = "../../crates/decidekit-core" }
+pyo3 = { version = "0.23", default-features = false, features = ["macros"] }
+serde.workspace = true
+serde_json.workspace = true
+
+[features]
+default = ["auto-initialize"]
+auto-initialize = ["pyo3/auto-initialize"]
+extension-module = ["pyo3/extension-module"]

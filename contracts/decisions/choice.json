@@ -1,0 +1,39 @@
+{
+  "name": "choice",
+  "state": {
+    "intent": "demo"
+  },
+  "question_id": "goal",
+  "question": {
+    "type": "choice",
+    "instructions": "Goal?",
+    "criteria": {
+      "a": "A",
+      "b": "B"
+    }
+  },
+  "response": {
+    "id": "decision-choice",
+    "model": "any-model",
+    "answers": {
+      "goal": {
+        "type": "choice",
+        "choice": "b",
+        "probabilities": {
+          "a": 0.25,
+          "b": 0.75
+        },
+        "confidence": 0.75
+      }
+    }
+  },
+  "expected": {
+    "option_id": "b",
+    "probabilities": {
+      "a": 0.25,
+      "b": 0.75
+    },
+    "confidence": 0.75
+  },
+  "remove_fields": []
+}

@@ -1,0 +1,47 @@
+{
+  "name": "score",
+  "state": {
+    "intent": "demo"
+  },
+  "question_id": "limit",
+  "question": {
+    "type": "score",
+    "instructions": "Limit?",
+    "options": [
+      "100",
+      "500",
+      "1000"
+    ],
+    "criteria": [
+      "100 rows",
+      "500 rows",
+      "1000 rows"
+    ]
+  },
+  "response": {
+    "id": "decision-score",
+    "model": "any-model",
+    "answers": {
+      "limit": {
+        "type": "score",
+        "score": 1,
+        "probabilities": {
+          "0": 0.1,
+          "1": 0.8,
+          "2": 0.1
+        }
+      }
+    }
+  },
+  "expected": {
+    "option_id": "500",
+    "probabilities": {
+      "100": 0.1,
+      "500": 0.8,
+      "1000": 0.1
+    }
+  },
+  "remove_fields": [
+    "options"
+  ]
+}

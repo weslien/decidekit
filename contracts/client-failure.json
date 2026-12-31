@@ -1,0 +1,78 @@
+{
+  "name": "client-failure",
+  "intent": "demo",
+  "metadata": {},
+  "steps": [
+    {
+      "id": "goal",
+      "title": "Goal",
+      "question": {
+        "type": "choice",
+        "instructions": "Goal?",
+        "criteria": {
+          "spend": "Spend",
+          "status": "Status"
+        },
+        "options": []
+      },
+      "options": [
+        {
+          "id": "spend",
+          "label": "Spend",
+          "description": "",
+          "metadata": {}
+        },
+        {
+          "id": "status",
+          "label": "Status",
+          "description": "",
+          "metadata": {}
+        }
+      ]
+    },
+    {
+      "id": "filter",
+      "title": "Filter",
+      "question": {
+        "type": "choice",
+        "instructions": "Filter?",
+        "criteria": {
+          "open": "Open",
+          "pending": "Pending"
+        },
+        "options": []
+      },
+      "options": [
+        {
+          "id": "open",
+          "label": "Open",
+          "description": "",
+          "metadata": {}
+        },
+        {
+          "id": "pending",
+          "label": "Pending",
+          "description": "",
+          "metadata": {}
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "type": "mock",
+    "error_status": 503,
+    "error_message": "provider unavailable",
+    "suggestions": {}
+  },
+  "actions": [
+    {
+      "action": "create"
+    }
+  ],
+  "expected": {
+    "error_status": 503,
+    "answers": {},
+    "event_count": 0,
+    "step_index": 0
+  }
+}

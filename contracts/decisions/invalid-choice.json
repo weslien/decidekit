@@ -1,0 +1,28 @@
+{
+  "name": "invalid-choice",
+  "state": {
+    "intent": "demo"
+  },
+  "question_id": "goal",
+  "question": {
+    "type": "choice",
+    "instructions": "Goal?",
+    "criteria": {
+      "a": "A"
+    }
+  },
+  "response": {
+    "id": "decision-invalid",
+    "model": "any-model",
+    "answers": {
+      "goal": {
+        "type": "choice",
+        "choice": "unknown"
+      }
+    }
+  },
+  "expected": {
+    "error_status": 502
+  },
+  "remove_fields": []
+}

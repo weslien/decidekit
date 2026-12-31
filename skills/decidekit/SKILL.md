@@ -69,6 +69,10 @@ The suite covers choice/noul/score, real loopback HTTP, custom headers, invalid 
 - p50/p95/p99 latency, timeout rate, availability, and cost.
 - User comprehension and possible anchoring from probabilities.
 
+## Cross-language changes
+
+Keep `contracts/` as the compatibility boundary. Run `python3 contracts/run_all.py` after changing the Python or Rust core. Do not weaken a fixture to make a binding pass; fix the implementation or version the contract explicitly. Node and WASM bindings must run the same fixtures before release.
+
 ## Troubleshooting
 
 | Symptom | Check |

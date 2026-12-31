@@ -1,0 +1,45 @@
+name: Contracts
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python3 -m pip install -e .
+      - run: PYTHONPATH=src python3 -m unittest discover -s tests -v
+      - run: PYTHONPATH=src python3 -m unittest tests.test_contracts -v
+
+  rust:
+    runs-on: ubuntu-latest
+    env:
+      PYO3_PYTHON: ${{ env.pythonLocation }}/bin/python3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --manifest-path rust/Cargo.toml --workspace
+      - run: cargo run --manifest-path rust/Cargo.toml -p decidekit-core --bin contract_runner -- contracts
+
+  python-binding:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - run: python3 -m pip install 'maturin>=1.7,<2'
+      - run: python3 -m maturin build --manifest-path rust/bindings/python/Cargo.toml --no-default-features --features extension-module --out dist
+      - run: python3 -m pip install --no-deps dist/*.whl
+      - run: python3 -m unittest discover -s rust/bindings/python/tests -v

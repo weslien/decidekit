@@ -1,0 +1,12 @@
+[package]
+name = "decidekit-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Deterministic decision types and human-confirmed interview state machine"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true

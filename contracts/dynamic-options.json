@@ -1,0 +1,151 @@
+{
+  "name": "dynamic-options",
+  "intent": "demo",
+  "metadata": {},
+  "steps": [
+    {
+      "id": "goal",
+      "title": "Goal",
+      "question": {
+        "type": "choice",
+        "instructions": "Goal?",
+        "criteria": {
+          "spend": "Spend",
+          "status": "Status"
+        },
+        "options": []
+      },
+      "options": [
+        {
+          "id": "spend",
+          "label": "Spend",
+          "description": "",
+          "metadata": {}
+        },
+        {
+          "id": "status",
+          "label": "Status",
+          "description": "",
+          "metadata": {}
+        }
+      ]
+    },
+    {
+      "id": "filter",
+      "title": "Filter",
+      "question": {
+        "type": "choice",
+        "instructions": "Filter?",
+        "criteria": {
+          "open": "Open",
+          "pending": "Pending"
+        },
+        "options": []
+      },
+      "options": [
+        {
+          "id": "open",
+          "label": "Open",
+          "description": "",
+          "metadata": {}
+        },
+        {
+          "id": "pending",
+          "label": "Pending",
+          "description": "",
+          "metadata": {}
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "type": "mock",
+    "suggestions": {
+      "goal": {
+        "source": "mock",
+        "model": "mock",
+        "option_id": "spend",
+        "probabilities": {
+          "spend": 1.0
+        },
+        "confidence": null,
+        "request_id": null,
+        "reason": null
+      },
+      "filter": {
+        "source": "mock",
+        "model": "mock",
+        "option_id": "pending",
+        "probabilities": {
+          "pending": 1.0
+        },
+        "confidence": null,
+        "request_id": null,
+        "reason": null
+      }
+    }
+  },
+  "actions": [
+    {
+      "action": "create"
+    },
+    {
+      "action": "ask_with_options",
+      "options": [
+        {
+          "id": "dynamic",
+          "label": "Dynamic",
+          "description": "",
+          "metadata": {}
+        }
+      ],
+      "step": "goal",
+      "suggestion": {
+        "source": "mock",
+        "model": "mock",
+        "option_id": "dynamic",
+        "probabilities": {
+          "dynamic": 1.0
+        },
+        "confidence": null,
+        "request_id": null,
+        "reason": null
+      }
+    },
+    {
+      "action": "answer",
+      "option_id": "dynamic",
+      "options": [
+        {
+          "id": "dynamic",
+          "label": "Dynamic",
+          "description": "",
+          "metadata": {}
+        }
+      ]
+    },
+    {
+      "action": "answer",
+      "option_id": "pending"
+    },
+    {
+      "action": "complete"
+    }
+  ],
+  "expected": {
+    "status": "completed",
+    "answers": {
+      "goal": "dynamic",
+      "filter": "pending"
+    },
+    "event_count": 3,
+    "seen_option_ids": [
+      "spend",
+      "status",
+      "dynamic",
+      "open",
+      "pending"
+    ],
+    "review": true
+  }
+}

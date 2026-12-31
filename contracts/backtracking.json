@@ -1,0 +1,122 @@
+{
+  "name": "backtracking",
+  "intent": "demo",
+  "metadata": {},
+  "steps": [
+    {
+      "id": "goal",
+      "title": "Goal",
+      "question": {
+        "type": "choice",
+        "instructions": "Goal?",
+        "criteria": {
+          "spend": "Spend",
+          "status": "Status"
+        },
+        "options": []
+      },
+      "options": [
+        {
+          "id": "spend",
+          "label": "Spend",
+          "description": "",
+          "metadata": {}
+        },
+        {
+          "id": "status",
+          "label": "Status",
+          "description": "",
+          "metadata": {}
+        }
+      ]
+    },
+    {
+      "id": "filter",
+      "title": "Filter",
+      "question": {
+        "type": "choice",
+        "instructions": "Filter?",
+        "criteria": {
+          "open": "Open",
+          "pending": "Pending"
+        },
+        "options": []
+      },
+      "options": [
+        {
+          "id": "open",
+          "label": "Open",
+          "description": "",
+          "metadata": {}
+        },
+        {
+          "id": "pending",
+          "label": "Pending",
+          "description": "",
+          "metadata": {}
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "type": "mock",
+    "suggestions": {
+      "goal": {
+        "source": "mock",
+        "model": "mock",
+        "option_id": "status",
+        "probabilities": {
+          "status": 1.0
+        },
+        "confidence": null,
+        "request_id": null,
+        "reason": null
+      },
+      "filter": {
+        "source": "mock",
+        "model": "mock",
+        "option_id": "pending",
+        "probabilities": {
+          "pending": 1.0
+        },
+        "confidence": null,
+        "request_id": null,
+        "reason": null
+      }
+    }
+  },
+  "actions": [
+    {
+      "action": "create"
+    },
+    {
+      "action": "answer",
+      "option_id": "status"
+    },
+    {
+      "action": "back",
+      "step": "goal"
+    },
+    {
+      "action": "answer",
+      "option_id": "spend"
+    },
+    {
+      "action": "answer",
+      "option_id": "open"
+    },
+    {
+      "action": "complete"
+    }
+  ],
+  "expected": {
+    "status": "completed",
+    "answers": {
+      "goal": "spend",
+      "filter": "open"
+    },
+    "event_count": 5,
+    "step_index": 2,
+    "review": true
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "name": "rules-flow",
+  "intent": "demo",
+  "metadata": {},
+  "steps": [
+    {
+      "id": "goal",
+      "title": "Goal",
+      "question": {
+        "type": "choice",
+        "instructions": "Goal?",
+        "criteria": {
+          "spend": "Spend",
+          "status": "Status"
+        },
+        "options": []
+      },
+      "options": [
+        {
+          "id": "spend",
+          "label": "Spend",
+          "description": "",
+          "metadata": {}
+        },
+        {
+          "id": "status",
+          "label": "Status",
+          "description": "",
+          "metadata": {}
+        }
+      ]
+    },
+    {
+      "id": "filter",
+      "title": "Filter",
+      "question": {
+        "type": "choice",
+        "instructions": "Filter?",
+        "criteria": {
+          "open": "Open",
+          "pending": "Pending"
+        },
+        "options": []
+      },
+      "options": [
+        {
+          "id": "open",
+          "label": "Open",
+          "description": "",
+          "metadata": {}
+        },
+        {
+          "id": "pending",
+          "label": "Pending",
+          "description": "",
+          "metadata": {}
+        }
+      ]
+    }
+  ],
+  "provider": {
+    "type": "rules",
+    "suggestions": {}
+  },
+  "actions": [
+    {
+      "action": "create"
+    },
+    {
+      "action": "answer",
+      "option_id": "spend"
+    },
+    {
+      "action": "answer",
+      "option_id": "open"
+    },
+    {
+      "action": "complete"
+    }
+  ],
+  "expected": {
+    "status": "completed",
+    "answers": {
+      "goal": "spend",
+      "filter": "open"
+    },
+    "event_count": 2,
+    "actors": [
+      "rules",
+      "rules"
+    ],
+    "review": true
+  }
+}

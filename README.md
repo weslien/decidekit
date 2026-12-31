@@ -81,6 +81,19 @@ Responses are validated before use. Unknown choice IDs, invalid probabilities, m
 - `MemoryStore` is thread-safe and interchangeable with a custom durable `load()` / `save()` store.
 - With no client, rules require `allow_rules=True` or an explicit selector. A configured client failure is never replaced silently by rules.
 
+
+## Rust core and shared contracts
+
+The repository now includes a compiling Rust 1.89+ workspace under `rust/` and language-neutral fixtures under `contracts/`. The deterministic interview core and PyO3 dictionary binding are implemented; HTTP transport, Node, WASM, and UI distributions are planned, not claimed complete.
+
+```bash
+cargo test --manifest-path rust/Cargo.toml --workspace
+cargo run --manifest-path rust/Cargo.toml -p decidekit-core --bin contract_runner -- contracts
+python3 contracts/run_all.py
+```
+
+The Python reference and Rust runner execute the same six interview fixtures; four additional fixtures cover choice/noul/score wire normalization and invalid responses. See `contracts/README.md`, `rust/README.md`, and `rust/bindings/python/README.md` for status and build instructions. The published Python API remains unchanged.
+
 ## Agent skills
 
 Read **[AGENTS.md](AGENTS.md)** and **[skills/decidekit/SKILL.md](skills/decidekit/SKILL.md)** for design, security, troubleshooting, and evaluation checklists. The short version: constrain options, minimize state, validate suggestions, require confirmation, journal overrides, and measure real usage.
