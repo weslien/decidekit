@@ -29,5 +29,6 @@ A successful demo is not a reliability claim. Build a representative set of inte
 
 - No credentials or unapproved raw rows in decision state.
 - Clear model/source attribution and explicit confirmation.
+- Auto-answer rate by step and threshold, human-fallback rate, false automation found in review, and audit-record completeness. Thresholds alone are not calibration evidence.
 - Users can explain why an option was selected and how to reverse it.
 - Accessibility of option cards, tables, focus order, and mobile layouts.

@@ -9,7 +9,7 @@ description: Build compact, safe, human-confirmed decision interviews against an
 
 - Every step has a small set of valid, current options.
 - A decision model should rank options rather than invent workflow or SQL.
-- A user must confirm answers before saves, materialization, or external effects.
+- A user must confirm completion before saves, materialization, or external effects; any auto-answer policy must be explicit and step-scoped.
 - You need an audit trail of suggestions, selections, overrides, and backtracking.
 
 ## Do not use this skill when
@@ -39,9 +39,11 @@ The client validates choice IDs, noul range, score options, and response shape. 
 
 For `score`, local `options` map numeric levels to IDs and are removed from the wire. For `noul`, local `true_id` and `false_id` map the probability to domain options and are also removed from the wire.
 
-### 4. Require human transitions
+### 4. Require explicit transitions
 
-Display options, probabilities when supplied, and the model/source label. Let the user accept, override, or go back. Only `answer()` changes answers. Journal the suggestion, selected option, source, and timestamp.
+Display options, probabilities when supplied, and the model/source label. Let the user accept, override, or go back. Only `answer()` changes answers. Journal the suggestion, selected option, source, confirmation actor, and timestamp.
+
+Human confirmation is the default. An application may opt into thresholded auto-answers for low-risk allowlisted steps, but it must validate the selected-option probability, reject rules/missing/invalid values, audit the policy decision, and stop before completion or side effects. A probability threshold is not evidence of calibration or correctness. See `examples/pipeline_interview.py --auto --threshold=0.8` for the reference example policy.
 
 Rules are allowed only through `allow_rules=True` or an explicit selector and must be labeled as deterministic rules, not Clef. A configured endpoint failure must remain an error; never substitute rules silently.
 

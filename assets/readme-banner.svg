@@ -20,7 +20,7 @@
   <text x="36" y="131" fill="#f4f1e8" font-family="Arial Narrow, Impact, sans-serif" font-size="76" font-weight="900" letter-spacing="-3">DECIDEKIT</text>
   <text x="38" y="174" fill="#b6ff00" font-family="Courier New, monospace" font-size="18" font-weight="700">CHOICE → CONTEXT → CONFIRM → COMPUTE → COMMIT</text>
   <text x="38" y="211" fill="#8b938f" font-family="Courier New, monospace" font-size="14" letter-spacing="1">PYTHON · RUST · NODE · WASM · WEBGPU · DUCKDB</text>
-  <text x="38" y="240" fill="#ff5c35" font-family="Courier New, monospace" font-size="12">SUGGESTIONS NEVER EXECUTE // HUMANS CONFIRM EVERY TRANSITION</text>
+  <text x="38" y="240" fill="#ff5c35" font-family="Courier New, monospace" font-size="12">SUGGESTIONS NEVER EXECUTE // DEFAULT: HUMAN CONFIRM</text>
   <g font-family="Courier New, monospace" font-size="15" font-weight="700">
     <path d="M856 74 H942 M856 137 H942 M856 200 H942" stroke="#ff5c35" stroke-width="3"/>
     <rect x="830" y="58" width="28" height="28" fill="#b6ff00"/>

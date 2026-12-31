@@ -8,9 +8,9 @@
 
 Decidekit is an endpoint-agnostic toolkit for **typed decisions and human-confirmed interviews** against SystemOne/Jev-compatible endpoints. The repository contains a dependency-free Python package, a deterministic Rust core, an async HTTP client, PyO3/N-API/WASM bindings, shared contract fixtures, an accessible Web Component, agent guidance, and a deployed static WebGPU demonstration.
 
-Suggestions are constrained to current valid options. They never advance state or execute work by themselves: applications must explicitly confirm every answer and completion.
+Suggestions are constrained to current valid options. They never advance state or execute work by themselves. Confirmation is explicit by default; optional application policies may auto-answer eligible low-risk steps, but the example automation always stops before completion.
 
-> **CHOICE → CONTEXT → CONFIRM → COMPUTE → COMMIT** // Suggestions never execute.
+> **CHOICE → CONTEXT → CONFIRM → COMPUTE → COMMIT** // Suggestions never execute; confirmation is explicit by default.
 
 ## 01 // Repository map
 
@@ -23,6 +23,7 @@ Suggestions are constrained to current valid options. They never advance state o
 | Browser component | [`ui/`](ui/) | Accessible `<decidekit-interview>` Web Component and connected/offline demo |
 | Static terminal | [`website/`](website/) | Retro-modern WebGPU/ASCII decision flow with real DuckDB-WASM execution |
 | Deployed static artifact | [`docs/`](docs/) | GitHub Pages site generated from `website/`; deployed from `main` → `/docs` with HTTPS enforced |
+| Examples | [`examples/`](examples/) | Connected/rules interview plus an opt-in thresholded auto-answer policy with human fallback and review stop |
 | Agent guidance | [`skills/decidekit/`](skills/decidekit/) and [`AGENTS.md`](AGENTS.md) | Integration, privacy, evaluation, troubleshooting, and release checklists |
 
 ## 02 // Live WebGPU decision terminal
@@ -39,7 +40,7 @@ The [static terminal](website/README.md) provides an editable goal, seven depend
 
 ### Example gallery // four dependent flows
 
-Use **EXAMPLE INTENTS** in the introduction to load a goal. Presets never auto-start or auto-answer; every option still requires review and explicit confirmation.
+Use **EXAMPLE INTENTS** in the introduction to load a goal. Presets never auto-start or auto-answer; every option still requires review and explicit confirmation. The static terminal does not enable the separate example CLI’s optional auto-answer policy.
 
 | Preset | Manual path through the dependent options | Verified DuckDB result |
 |---|---|---|
@@ -136,9 +137,20 @@ python3 examples/pipeline_interview.py
 # Explicit offline rules preview (not Clef)
 python3 examples/pipeline_interview.py --allow-rules
 
-# Demo-only automatic confirmation
-python3 examples/pipeline_interview.py --allow-rules --yes
+# Connected: auto-answer eligible suggestions at p >= 0.80, then stop at review
+python3 examples/pipeline_interview.py --auto --threshold=0.8
+
+# Only the filter step may auto-answer; other steps require human input
+python3 examples/pipeline_interview.py --auto --threshold=0.8 --auto-step filter
 ```
+
+### Optional thresholded automation
+
+The `--auto` flag is an **application-layer example policy**, not a new core transition and not enabled by default. It reads the selected option’s normalized probability and auto-answers only when that value meets the inclusive threshold. Missing, non-numeric, non-finite, or out-of-range probabilities require human input. Rules previews are never auto-eligible, and configured endpoint errors remain errors.
+
+`--auto-step` can be repeated to allowlist low-risk steps. Automatic confirmations are annotated in the session journal with actor `auto`, policy version, probability, threshold, model, request ID, reason, and timestamp. **Auto mode always stops at review and never calls `complete()` or executes a side effect.**
+
+A threshold is not proof of calibration or correctness. Production policies should be step-scoped, audited, evaluated for false automation, and paired with separate explicit approval for completion and irreversible effects. The previous unconditional `--yes` demonstration flag has been removed.
 
 ## 04 // Decision contract and interview guarantees
 

@@ -1,6 +1,6 @@
 # Agent quick start
 
-Use this package when a workflow has **discrete, schema-valid options** and a human must confirm each transition. Do not use it to justify autonomous SQL generation, arbitrary file/network access, or unreviewed execution.
+Use this package when a workflow has **discrete, schema-valid options** and each transition requires a human or an explicit, audited policy. Do not use it to justify autonomous SQL generation, arbitrary file/network access, or unreviewed execution.
 
 ## Build a successful integration
 
@@ -8,7 +8,7 @@ Use this package when a workflow has **discrete, schema-valid options** and a hu
 2. **Build options from current state.** Filter datasources, columns, and transitions by the latest schema. Never let the model invent IDs.
 3. **Minimize decision state.** Send intent, answers, option metadata, and column names/types only when approved. Do not include raw rows by default.
 4. **Validate every response.** Reject unknown options, malformed types, invalid probabilities, and stale states before display.
-5. **Require explicit answers.** A suggestion never advances the session. Record the selected option and source for every transition.
+5. **Require explicit answers by default.** A suggestion never advances the session by itself. Any auto-answer policy must be opt-in, step-scoped, probability-validated, audited, and stop before completion or side effects. Record the selected option, source, and confirmation actor.
 6. **Handle change and failure.** Re-review stale schemas, support backtracking, return endpoint errors, and never fall back silently.
 7. **Make completion explicit and idempotent.** Pipelines, writes, and async runs happen only after review. Completion callbacks must be idempotent too.
 8. **Test contract then reality.** Run mock tests first, then a small real-endpoint set. Measure acceptance, overrides, invalid suggestions, backtracks, latency, compile success, and run success.
@@ -19,6 +19,7 @@ Use this package when a workflow has **discrete, schema-valid options** and a hu
 python3 -m pip install -e .
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 python3 examples/pipeline_interview.py --allow-rules  # labeled offline preview
+PYTHONPATH=src python3 examples/pipeline_interview.py --auto --threshold=0.8  # connected; stops at review
 python3 contracts/run_all.py                       # Python + Rust + HTTP fixtures
 python3 rust/bindings/node/build.py --test         # Node native module
 python3 ui/build.py --test                         # WASM + browser UI

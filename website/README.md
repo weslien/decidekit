@@ -24,7 +24,7 @@ Local mode keeps the intent, answers, schemas, and embedded rows on the device. 
 
 ## Example gallery
 
-The introduction’s **EXAMPLE INTENTS** buttons load these goals without starting the interview or choosing answers. The paths below were run manually and verified against real DuckDB-WASM output.
+The introduction’s **EXAMPLE INTENTS** buttons load these goals without starting the interview or choosing answers. The static terminal does not enable the separate example CLI’s optional auto-answer policy; every option requires explicit confirmation. The paths below were run manually and verified against real DuckDB-WASM output.
 
 | Preset and goal | Dependent path | Verified result |
 |---|---|---|
