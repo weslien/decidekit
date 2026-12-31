@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Decidekit interview demo</title>
+</head>
+<body>
+  <decidekit-interview></decidekit-interview>
+  <script type="module">
+    import init, { WasmInterview, WasmSystemOneClient } from './pkg/decidekit_wasm.js';
+    import './decidekit-interview.js';
+
+    await init();
+    const example = (columns, rows) => ({ columns, rows });
+    const steps = [
+      {
+        id: 'goal', title: 'What should we analyze?',
+        question: { type: 'choice', instructions: 'Choose the analysis goal', criteria: {} },
+        options: [
+          { id: 'spend', label: 'Spend analysis', description: 'SUM(spent) by stage', metadata: { example: example(['stage', 'total_spent'], [['Security review', 43000], ['Implementation', 18000], ['Portal setup', 8000]]) } },
+          { id: 'status', label: 'Status counts', description: 'COUNT(*) by approval', metadata: { example: example(['approval', 'row_count'], [['Pending', 4], ['Not started', 2], ['Approved', 1]]) } },
+        ],
+      },
+      {
+        id: 'datasource', title: 'Which datasource?',
+        question: { type: 'choice', instructions: 'Choose a versioned datasource', criteria: {} },
+        options: [
+          { id: 'metrics', label: 'Onboarding metrics', description: 'Seven rows · current v1', metadata: { example: example(['customer', 'stage', 'spent'], [['Northwind', 'Discovery', 12000], ['Aster Health', 'Security review', 21000], ['Example Labs', 'Portal setup', 8000]]) } },
+          { id: 'onboarding', label: 'Onboarding rows', description: 'Four rows · current v1', metadata: { example: example(['customer', 'approval'], [['Northwind', 'Approved'], ['Aster Health', 'Pending'], ['Example Labs', 'Pending']]) } },
+        ],
+      },
+      {
+        id: 'filter', title: 'Which rows?',
+        question: { type: 'choice', instructions: 'Choose a row filter', criteria: {} },
+        options: [
+          { id: 'open', label: 'Open onboarding', description: 'approval != Approved', metadata: { example: example(['customer', 'approval'], [['Aster Health', 'Pending'], ['Example Labs', 'Pending'], ['Contoso', 'Not started']]) } },
+          { id: 'pending', label: 'Pending only', description: 'approval = Pending', metadata: { example: example(['customer', 'approval'], [['Aster Health', 'Pending'], ['Example Labs', 'Pending'], ['Northstar Labs', 'Pending']]) } },
+        ],
+      },
+    ];
+    document.querySelector('decidekit-interview').configure({
+      nativeModule: { WasmInterview, WasmSystemOneClient },
+      steps,
+      autoStart: false,
+    });
+  </script>
+</body>
+</html>

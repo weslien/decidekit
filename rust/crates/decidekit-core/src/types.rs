@@ -22,13 +22,35 @@ pub struct OptionItem {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Criteria {
+    Map(BTreeMap<String, String>),
+    List(Vec<String>),
+}
+
+impl Default for Criteria {
+    fn default() -> Self {
+        Self::Map(BTreeMap::new())
+    }
+}
+
+impl Criteria {
+    pub fn contains_key(&self, key: &str) -> bool {
+        match self {
+            Self::Map(criteria) => criteria.contains_key(key),
+            Self::List(criteria) => criteria.iter().any(|option| option == key),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Question {
     #[serde(rename = "type")]
     pub kind: QuestionType,
     #[serde(default)]
     pub instructions: String,
     #[serde(default)]
-    pub criteria: BTreeMap<String, String>,
+    pub criteria: Criteria,
     #[serde(default)]
     pub options: Vec<String>,
     #[serde(default)]

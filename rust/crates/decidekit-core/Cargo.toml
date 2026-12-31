@@ -10,3 +10,6 @@ description = "Deterministic decision types and human-confirmed interview state 
 serde.workspace = true
 serde_json.workspace = true
 uuid.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"

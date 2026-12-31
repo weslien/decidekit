@@ -72,3 +72,69 @@ class BindingTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class HttpClientTests(unittest.TestCase):
+    def test_capabilities_and_decision_over_http(self):
+        import json
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        from decidekit_rust import RustSystemOneClient
+
+        class Handler(BaseHTTPRequestHandler):
+            seen = {}
+
+            def log_message(self, *args):
+                pass
+
+            def send(self, payload):
+                body = json.dumps(payload).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_GET(self):
+                self.send({"data": [{"id": "any-model", "capabilities": ["decisions"]}]})
+
+            def do_POST(self):
+                length = int(self.headers.get("Content-Length", "0"))
+                payload = json.loads(self.rfile.read(length))
+                Handler.seen = {
+                    "authorization": self.headers.get("Authorization"),
+                    "tenant": self.headers.get("X-Tenant"),
+                    "payload": payload,
+                }
+                self.send({
+                    "id": "decision-python",
+                    "model": "any-model",
+                    "answers": {
+                        "goal": {
+                            "type": "choice",
+                            "choice": "b",
+                            "probabilities": {"a": 0.25, "b": 0.75},
+                            "confidence": 0.75,
+                        }
+                    },
+                })
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            endpoint = f"http://127.0.0.1:{server.server_port}/v1/systemone"
+            client = RustSystemOneClient(endpoint, "any-model", token="dummy", headers={"X-Tenant": "example"})
+            self.assertTrue(client.capabilities()["available"])
+            result = client.decide(
+                {"intent": "demo"},
+                {"goal": {"type": "choice", "instructions": "Goal?", "criteria": {"a": "A", "b": "B"}}},
+            )
+            answer = result["answers"]["goal"]
+            self.assertEqual(answer["suggestion"]["option_id"], "b")
+            self.assertEqual(answer["suggestion"]["probabilities"]["b"], 0.75)
+            self.assertEqual(Handler.seen["authorization"], "Bearer dummy")
+            self.assertEqual(Handler.seen["tenant"], "example")
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)

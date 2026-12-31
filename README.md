@@ -82,17 +82,27 @@ Responses are validated before use. Unknown choice IDs, invalid probabilities, m
 - With no client, rules require `allow_rules=True` or an explicit selector. A configured client failure is never replaced silently by rules.
 
 
-## Rust core and shared contracts
+## Rust core and end-to-end distributions
 
-The repository now includes a compiling Rust 1.89+ workspace under `rust/` and language-neutral fixtures under `contracts/`. The deterministic interview core and PyO3 dictionary binding are implemented; HTTP transport, Node, WASM, and UI distributions are planned, not claimed complete.
+The repository includes a Rust 1.89+ workspace under `rust/` and language-neutral fixtures under `contracts/`. The deterministic core, async SystemOne HTTP client, PyO3 and N-API bindings, WASM binding, and accessible browser Web Component are implemented. The published Python API remains available alongside them.
 
 ```bash
-cargo test --manifest-path rust/Cargo.toml --workspace
-cargo run --manifest-path rust/Cargo.toml -p decidekit-core --bin contract_runner -- contracts
+# Native core, client, and Python binding tests
+cargo test --manifest-path rust/Cargo.toml -p decidekit-core -p decidekit-client -p decidekit-python
+cargo check --manifest-path rust/Cargo.toml --workspace
+
+# Shared Python and Rust fixture runners, including real loopback HTTP
 python3 contracts/run_all.py
+
+# Node native module and tests
+python3 rust/bindings/node/build.py --test
+
+# WASM tests and the offline/connected/mobile browser flows
+wasm-pack test --headless --chrome rust/bindings/wasm
+python3 ui/build.py --test
 ```
 
-The Python reference and Rust runner execute the same six interview fixtures; four additional fixtures cover choice/noul/score wire normalization and invalid responses. See `contracts/README.md`, `rust/README.md`, and `rust/bindings/python/README.md` for status and build instructions. The published Python API remains unchanged.
+See `rust/README.md`, `contracts/README.md`, `rust/bindings/python/README.md`, `rust/bindings/node/README.md`, `rust/bindings/wasm/README.md`, and `ui/README.md` for APIs, platform notes, and build commands. Generated `rust/target`, `ui/pkg`, `ui/dist`, and the Node `.node` binary are ignored; build them with the commands above.
 
 ## Agent skills
 

@@ -6,3 +6,6 @@ build/
 dist/
 *.egg-info/
 rust/target/
+ui/pkg/
+ui/dist/
+rust/bindings/node/decidekit_node.node

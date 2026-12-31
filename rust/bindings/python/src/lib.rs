@@ -1,3 +1,6 @@
+use decidekit_client::{
+    Capabilities, DecisionResponse, SystemOneClient as RustClient, SystemOneConfig,
+};
 use decidekit_core::{
     CoreError, CoreResult, DecisionContext, DecisionProvider, Interview, MemoryStore, OptionItem,
     Session, Step, Suggestion,
@@ -7,8 +10,10 @@ use pyo3::prelude::*;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
+use std::collections::BTreeMap;
 use std::fmt::Display;
 use std::sync::Arc;
+use tokio::runtime::Runtime;
 
 fn py_error(error: impl Display) -> PyErr {
     PyRuntimeError::new_err(error.to_string())
@@ -191,8 +196,66 @@ impl RustInterview {
     }
 }
 
+#[pyclass(name = "RustSystemOneClient", module = "decidekit_rust")]
+struct RustSystemOneClient {
+    inner: Arc<RustClient>,
+    runtime: Arc<Runtime>,
+}
+
+#[pymethods]
+impl RustSystemOneClient {
+    #[new]
+    #[pyo3(signature = (endpoint, model, token=None, headers=None, timeout_ms=20000))]
+    fn new(
+        endpoint: &str,
+        model: &str,
+        token: Option<String>,
+        headers: Option<&Bound<'_, PyAny>>,
+        timeout_ms: u64,
+    ) -> PyResult<Self> {
+        Python::with_gil(|py| {
+            let mut config = SystemOneConfig::new(endpoint, model).map_err(core_error)?;
+            config.token = token;
+            config.timeout_ms = timeout_ms;
+            if let Some(headers) = headers {
+                config.headers = from_py(py, headers)?;
+            }
+            let runtime = Runtime::new().map_err(py_error)?;
+            Ok(Self {
+                inner: Arc::new(RustClient::new(config)),
+                runtime: Arc::new(runtime),
+            })
+        })
+    }
+
+    fn capabilities(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
+        let client = self.inner.clone();
+        let runtime = self.runtime.clone();
+        let capabilities: Capabilities =
+            py.allow_threads(move || runtime.block_on(client.capabilities()));
+        to_py(py, &capabilities)
+    }
+
+    fn decide(
+        &self,
+        py: Python<'_>,
+        state: &Bound<'_, PyAny>,
+        questions: &Bound<'_, PyAny>,
+    ) -> PyResult<Py<PyAny>> {
+        let state: Value = from_py(py, state)?;
+        let questions: BTreeMap<String, decidekit_core::Question> = from_py(py, questions)?;
+        let client = self.inner.clone();
+        let runtime = self.runtime.clone();
+        let response: CoreResult<DecisionResponse> =
+            py.allow_threads(move || runtime.block_on(client.decide(state, questions)));
+        let response = response.map_err(core_error)?;
+        to_py(py, &response)
+    }
+}
+
 #[pymodule]
 fn decidekit_rust(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<RustInterview>()?;
+    module.add_class::<RustSystemOneClient>()?;
     Ok(())
 }

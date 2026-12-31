@@ -29,8 +29,10 @@ jobs:
         with:
           python-version: "3.9"
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test --manifest-path rust/Cargo.toml --workspace
+      - run: cargo test --manifest-path rust/Cargo.toml -p decidekit-core -p decidekit-client -p decidekit-python
+      - run: cargo check --manifest-path rust/Cargo.toml --workspace
       - run: cargo run --manifest-path rust/Cargo.toml -p decidekit-core --bin contract_runner -- contracts
+      - run: cargo run --manifest-path rust/Cargo.toml -p decidekit-client --bin decision_runner -- contracts/decisions
 
   python-binding:
     runs-on: ubuntu-latest
@@ -43,3 +45,28 @@ jobs:
       - run: python3 -m maturin build --manifest-path rust/bindings/python/Cargo.toml --no-default-features --features extension-module --out dist
       - run: python3 -m pip install --no-deps dist/*.whl
       - run: python3 -m unittest discover -s rust/bindings/python/tests -v
+
+  node-binding:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - run: python3 rust/bindings/node/build.py --test
+
+  wasm-ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+      - uses: jetli/wasm-pack-action@v0.4.0
+      - run: wasm-pack test --headless --chrome rust/bindings/wasm
+      - run: python3 -m pip install playwright
+      - run: python3 -m playwright install --with-deps chromium
+      - run: python3 ui/build.py --test

@@ -6,6 +6,7 @@ use serde::Serialize;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Clone, Serialize)]
@@ -107,6 +108,35 @@ impl DecisionProvider for UnavailableProvider {
     }
 }
 
+#[derive(Default)]
+pub struct ManualProvider {
+    suggestion: Mutex<Option<Suggestion>>,
+}
+
+impl ManualProvider {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn set(&self, suggestion: Suggestion) {
+        if let Ok(mut current) = self.suggestion.lock() {
+            *current = Some(suggestion);
+        }
+    }
+}
+
+impl DecisionProvider for ManualProvider {
+    fn suggest(&self, _context: DecisionContext<'_>) -> CoreResult<Suggestion> {
+        let mut current = self
+            .suggestion
+            .lock()
+            .map_err(|_| CoreError::new(500, "manual provider lock poisoned"))?;
+        current
+            .take()
+            .ok_or_else(|| CoreError::new(409, "a fresh suggestion is required for this step"))
+    }
+}
+
 pub struct Interview {
     steps: Arc<Vec<Step>>,
     provider: Arc<dyn DecisionProvider>,
@@ -142,6 +172,14 @@ impl Interview {
             provider,
             store,
         }
+    }
+
+    pub fn manual<S>(steps: Vec<Step>, store: Arc<S>) -> (Self, Arc<ManualProvider>)
+    where
+        S: SessionStore + 'static,
+    {
+        let provider = Arc::new(ManualProvider::new());
+        (Self::shared(steps, provider.clone(), store), provider)
     }
 
     pub fn rules<S>(steps: Vec<Step>, store: S, allow_rules: bool) -> Self
@@ -398,11 +436,17 @@ fn validate_suggestion(suggestion: &Suggestion, options: &[OptionItem]) -> CoreR
     Ok(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn current_time_ms() -> u128 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
         .as_millis()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn current_time_ms() -> u128 {
+    js_sys::Date::now() as u128
 }
 
 #[cfg(test)]
@@ -427,7 +471,7 @@ mod tests {
                 question: Question {
                     kind: QuestionType::Choice,
                     instructions: "Goal?".into(),
-                    criteria: BTreeMap::new(),
+                    criteria: Criteria::default(),
                     options: vec![],
                     true_id: None,
                     false_id: None,
@@ -440,7 +484,7 @@ mod tests {
                 question: Question {
                     kind: QuestionType::Choice,
                     instructions: "Filter?".into(),
-                    criteria: BTreeMap::new(),
+                    criteria: Criteria::default(),
                     options: vec![],
                     true_id: None,
                     false_id: None,
@@ -515,5 +559,25 @@ mod tests {
         let interview = Interview::rules(steps(), MemoryStore::new(), false);
         let error = interview.create("demo", json!({})).unwrap_err();
         assert_eq!(error.status, 503);
+    }
+
+    #[test]
+    fn manual_provider_requires_a_fresh_suggestion_per_step() {
+        let (interview, provider) = Interview::manual(steps(), Arc::new(MemoryStore::new()));
+        let error = interview.create("demo", json!({})).unwrap_err();
+        assert_eq!(error.status, 409);
+        provider.set(Suggestion {
+            source: "mock".into(),
+            model: "mock".into(),
+            option_id: "spend".into(),
+            probabilities: BTreeMap::new(),
+            confidence: None,
+            request_id: None,
+            reason: None,
+        });
+        let created = interview.create("demo", json!({})).unwrap();
+        let id = created.session.id;
+        let error = interview.answer(&id, "spend").unwrap_err();
+        assert_eq!(error.status, 409);
     }
 }

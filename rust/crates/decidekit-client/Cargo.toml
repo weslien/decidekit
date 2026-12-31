@@ -4,9 +4,17 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Endpoint-agnostic SystemOne client configuration and wire helpers"
+description = "Endpoint-agnostic async SystemOne client and wire normalization"
 
 [dependencies]
 decidekit-core = { path = "../decidekit-core" }
 serde.workspace = true
 serde_json.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+gloo-net = { version = "0.6", features = ["json"] }
+wasm-bindgen-futures = "0.4"

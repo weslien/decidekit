@@ -1,0 +1,13 @@
+{
+  "name": "decidekit-node",
+  "version": "0.1.0",
+  "description": "Node bindings for Decidekit core and SystemOne client",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "scripts": {
+    "build": "python3 build.py",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "engines": {"node": ">=18"},
+  "license": "Apache-2.0"
+}

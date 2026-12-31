@@ -73,6 +73,14 @@ The suite covers choice/noul/score, real loopback HTTP, custom headers, invalid 
 
 Keep `contracts/` as the compatibility boundary. Run `python3 contracts/run_all.py` after changing the Python or Rust core. Do not weaken a fixture to make a binding pass; fix the implementation or version the contract explicitly. Node and WASM bindings must run the same fixtures before release.
 
+## Distribution checklist
+
+- **Python:** preserve dictionary APIs and release the GIL during HTTP. Test the installed wheel, not only `cargo test`.
+- **Node:** use N-API camelCase names, populate criteria from current options, and await each suggestion before the matching transition. macOS needs dynamic lookup for N-API symbols.
+- **WASM:** enable UUID `js` randomness and use `js_sys::Date::now()`. Keep network I/O outside the deterministic core and inject each async suggestion before transition.
+- **UI:** preserve form values before rendering, label offline rules explicitly, require CORS for connected mode, and test mobile overflow and keyboard focus.
+- **All distributions:** run the same `contracts/` fixtures and never claim an unimplemented transport or UI is complete.
+
 ## Troubleshooting
 
 | Symptom | Check |
@@ -85,5 +93,10 @@ Keep `contracts/` as the compatibility boundary. Run `python3 contracts/run_all.
 | Invalid suggestion | Rebuild options from current schema and reject the response. |
 | Unexpected rules output | Confirm the source badge; configured failures must not fall back. |
 | Duplicate completion | Make the callback idempotent and use a durable store with atomic status transitions. |
+| WASM `time not implemented` | Use `js_sys::Date::now()` on WASM and `SystemTime` natively. |
+| WASM linker rejects native rpath | Scope macOS flags with `CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS`; never pass native rpath flags to `rust-lld` for WASM. |
+| N-API method missing | Use camelCase (`setSuggestion`, `askWithOptions`). |
+| Connected UI falls back to rules | Capture endpoint/token/checkbox values before the first render; do not wipe them during `start()`. |
+| Score criteria rejected | Accept both map-form choice criteria and list-form score criteria. |
 
 See `references/endpoint-contract.md` and `references/evaluation.md` for details.

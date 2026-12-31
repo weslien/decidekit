@@ -2,7 +2,7 @@
 
 Rust 1.89+ and Python 3.9+ are required.
 
-`RustInterview` exposes the deterministic Rust core to Python with dictionary inputs and outputs. It currently uses the core `MemoryStore`; custom store and HTTP-client bindings are later milestones.
+`RustInterview` exposes the deterministic Rust core to Python with dictionary inputs and outputs. `RustSystemOneClient` exposes async capabilities and decisions over real HTTP, releasing the GIL during network calls. The interview currently uses the core `MemoryStore`; custom store binding is a later milestone.
 
 ## Build and test
 
@@ -18,7 +18,7 @@ On macOS, test builds that link the interpreter may need:
 
 ```bash
 export PYO3_PYTHON="$(which python3)"
-export RUSTFLAGS="-C link-args=-Wl,-rpath,$(python3 -c 'import sysconfig; print(sysconfig.get_config_var("PYTHONFRAMEWORKPREFIX"))')"
+export CARGO_TARGET_AARCH64_APPLE_DARWIN_RUSTFLAGS="-C link-args=-Wl,-rpath,$(python3 -c 'import sysconfig; print(sysconfig.get_config_var("PYTHONFRAMEWORKPREFIX"))')"
 cargo test --manifest-path rust/Cargo.toml --workspace
 ```
 
@@ -58,3 +58,23 @@ result = interview.complete(session_id, lambda session: {"answers": session["ans
 ```
 
 Provider callables receive `(context, step, options)` dictionaries and return a suggestion dictionary. Errors are `RuntimeError` values prefixed with the HTTP-like status. `ask_with_options`, `answer(..., options=...)`, and `back(..., options=...)` support dynamic options. Completion callbacks must be idempotent.
+
+## HTTP client
+
+```python
+from decidekit_rust import RustSystemOneClient
+
+client = RustSystemOneClient(
+    "https://gateway.example/v1/systemone",
+    "any-model",
+    token="token-from-environment",
+    headers={"X-Tenant": "example"},
+)
+print(client.capabilities())
+response = client.decide(
+    {"intent": "Show pending spend"},
+    {"goal": {"type": "choice", "criteria": {"spend": "SUM(spent)", "status": "COUNT(*)"}}},
+)
+```
+
+The extension tests cover the interview API, dynamic options, rules opt-in, capabilities, decisions, authentication headers, and a real loopback HTTP server.

@@ -19,6 +19,9 @@ Use this package when a workflow has **discrete, schema-valid options** and a hu
 python3 -m pip install -e .
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 python3 examples/pipeline_interview.py --allow-rules  # labeled offline preview
+python3 contracts/run_all.py                       # Python + Rust + HTTP fixtures
+python3 rust/bindings/node/build.py --test         # Node native module
+python3 ui/build.py --test                         # WASM + browser UI
 ```
 
 Read `skills/decidekit/SKILL.md` before designing a production integration. For Rust or cross-language changes, run `python3 contracts/run_all.py` and keep the shared fixtures identical across implementations.

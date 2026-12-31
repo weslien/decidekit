@@ -19,6 +19,7 @@ def main():
     environment["PYTHONPATH"] = str(ROOT / "src") + os.pathsep + environment.get("PYTHONPATH", "")
     run([sys.executable, "-m", "unittest", "tests.test_contracts", "-v"], env=environment)
     run(["cargo", "run", "--manifest-path", str(ROOT / "rust/Cargo.toml"), "-p", "decidekit-core", "--bin", "contract_runner", "--", str(CONTRACTS)], env=environment)
+    run(["cargo", "run", "--manifest-path", str(ROOT / "rust/Cargo.toml"), "-p", "decidekit-client", "--bin", "decision_runner", "--", str(CONTRACTS / "decisions")], env=environment)
 
 
 if __name__ == "__main__":
