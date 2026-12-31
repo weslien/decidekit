@@ -26,6 +26,6 @@ python3 ui/build.py --test                         # WASM + browser UI
 PYTHONUNBUFFERED=1 python3 website/build.py --test # Static WebGPU/CPU terminal
 ```
 
-For static-site changes, also run `python3 website/build.py --pages` and inspect the generated `docs/` artifact. The terminal's TinyGPU/TinyCPU weights are demo parameters, not Clef; its materialized table is browser-session storage only.
+For static-site changes, also run `python3 website/build.py --pages` and inspect the generated `docs/` artifact. Verify embedded and custom CSV flows, actual input/schema display, credential-free URL loading, and that model payloads exclude custom rows, filenames, and URL queries. The terminal's TinyGPU/TinyCPU weights are demo parameters, not Clef; its materialized table is browser-session storage only.
 
 Read `skills/decidekit/SKILL.md` before designing a production integration. For Rust or cross-language changes, run `python3 contracts/run_all.py` and keep the shared fixtures identical across implementations.

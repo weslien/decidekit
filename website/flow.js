@@ -32,7 +32,7 @@ export const STEPS = [
 
 export const DATASOURCES = {
   metrics: {
-    id: 'metrics', title: 'Onboarding metrics', version: 1, table: 'metrics',
+    id: 'metrics', title: 'Onboarding metrics', version: 1, table: 'metrics', rowCount: 7, origin: 'embedded', originLabel: 'Built-in fictional CSV', description: 'Fictional customer budget, spend, stage, and approval rows.',
     schema: [
       ['customer', 'VARCHAR'], ['stage', 'VARCHAR'], ['owner', 'VARCHAR'], ['approval', 'VARCHAR'],
       ['budget', 'BIGINT'], ['spent', 'BIGINT'], ['remaining', 'BIGINT'], ['due', 'DATE'],
@@ -47,7 +47,7 @@ Bluebird Health,Security review,Sam Lee,Pending,65000,22000,43000,2027-01-15
 Acme Corp,Validation,Maya Chen,Not started,45000,9000,36000,2027-01-18`,
   },
   onboarding: {
-    id: 'onboarding', title: 'Onboarding status', version: 1, table: 'onboarding',
+    id: 'onboarding', title: 'Onboarding status', version: 1, table: 'onboarding', rowCount: 4, origin: 'embedded', originLabel: 'Built-in fictional CSV', description: 'Fictional customer onboarding status rows.',
     schema: [['customer', 'VARCHAR'], ['stage', 'VARCHAR'], ['owner', 'VARCHAR'], ['approval', 'VARCHAR'], ['due', 'DATE']],
     csv: `customer,stage,owner,approval,due
 Northwind,Discovery,Alex Morgan,Approved,2026-12-30
@@ -55,8 +55,26 @@ Aster Health,Security review,Sam Lee,Pending,2027-01-02
 Example Labs,Portal setup,Priya Nair,Pending,2027-01-05
 Contoso,Validation,Maya Chen,Not started,2027-01-09`,
   },
+  plans: {
+    id: 'plans', title: 'Subscription plans', version: 1, table: 'plans', rowCount: 4, origin: 'embedded', originLabel: 'Built-in fictional CSV', description: 'Fictional customer plan, region, seat, and approval rows.',
+    schema: [['customer', 'VARCHAR'], ['plan', 'VARCHAR'], ['region', 'VARCHAR'], ['approval', 'VARCHAR'], ['seats', 'BIGINT'], ['monthly_cost', 'BIGINT']],
+    csv: `customer,plan,region,approval,seats,monthly_cost
+Northwind,Team,EU,Approved,12,240
+Aster Health,Team,US,Pending,20,400
+Example Labs,Solo,EU,Pending,1,20
+Contoso,Enterprise,US,Not started,80,1600`,
+  },
+  expenses: {
+    id: 'expenses', title: 'Alternate expenses', version: 1, table: 'expenses', rowCount: 4, origin: 'embedded', originLabel: 'Built-in fictional CSV', description: 'A second fictional spend dataset with different totals.',
+    schema: [['customer', 'VARCHAR'], ['stage', 'VARCHAR'], ['approval', 'VARCHAR'], ['spent', 'BIGINT'], ['expense_date', 'DATE']],
+    csv: `customer,stage,approval,spent,expense_date
+Northwind,Discovery,Approved,7000,2026-12-29
+Aster Health,Security review,Pending,11000,2027-01-03
+Example Labs,Portal setup,Pending,6000,2027-01-06
+Northstar Labs,Implementation,Pending,9000,2027-01-13`,
+  },
   telemetry: {
-    id: 'telemetry', title: 'Raw telemetry', version: 1, table: 'telemetry',
+    id: 'telemetry', title: 'Raw telemetry', version: 1, table: 'telemetry', rowCount: 2, origin: 'embedded', originLabel: 'Built-in fictional CSV', description: 'Fictional product event rows.',
     schema: [['project', 'VARCHAR'], ['example', 'BOOLEAN'], ['event_type', 'VARCHAR'], ['document_id', 'VARCHAR']],
     csv: `project,example,event_type,document_id
 customer-onboarding,true,document.opened,brief
@@ -66,6 +84,30 @@ customer-onboarding,true,workflow.simulated,run-sim-004`,
 
 const example = (columns, rows) => ({ columns, rows });
 const option = (id, label, description, prior, extra = {}) => ({ id, label, description, prior, ...extra });
+
+export function sourceRowCount(source) {
+  return source.rowCount ?? Math.max(0, source.csv.split('\n').length - 1);
+}
+
+export function sourceSample(source) {
+  if (source.sample) return source.sample;
+  const lines = source.csv.trim().split('\n');
+  return { columns: source.schema.map(([name]) => name), rows: lines.slice(1, 4).map((line) => line.split(',')) };
+}
+
+export function sourceOrigin(source) {
+  return source.origin === 'local-file' ? 'LOCAL FILE' : source.origin === 'cors-url' ? 'CORS URL' : 'EMBEDDED';
+}
+
+export function compatibleGoals(source) {
+  const columns = Object.fromEntries(source.schema);
+  const goals = [];
+  if (['stage', 'approval', 'spent'].every((name) => columns[name]) && numericFor(source, 'spent')) goals.push('spend');
+  if (['customer', 'approval', 'budget'].every((name) => columns[name]) && numericFor(source, 'budget')) goals.push('budget');
+  if (columns.customer && columns.approval) goals.push('status');
+  goals.push('rows');
+  return goals;
+}
 
 export function createSession(intent = DEFAULT_INTENT) {
   return { intent, answers: {}, history: [], step_index: 0, status: 'active', result: null };
@@ -95,16 +137,14 @@ export function getOptions(stepId, session) {
     return options;
   }
   if (stepId === 'datasource') {
-    return Object.values(DATASOURCES).filter((source) => {
-      const columns = Object.fromEntries(source.schema);
-      if (goal === 'spend') return ['stage', 'approval', 'spent'].every((name) => columns[name]) && numericFor(source, 'spent');
-      if (goal === 'budget') return ['customer', 'approval', 'budget'].every((name) => columns[name]) && numericFor(source, 'budget');
-      if (goal === 'status') return ['customer', 'approval'].every((name) => columns[name]);
-      return true;
-    }).map((source) => option(source.id, source.title, `${source.csv.split('\n').length - 1} rows · schema v${source.version}`, source.id === 'metrics' ? 1.3 : source.id === 'onboarding' ? 0.8 : 0.4, {
-      datasource: source,
-      example: example(source.schema.slice(0, 3).map(([name]) => name), source.csv.split('\n').slice(1, 4).map((line) => line.split(',').slice(0, 3))),
-    }));
+    return Object.values(DATASOURCES).filter((source) => compatibleGoals(source).includes(goal)).map((source) => {
+      const sample = sourceSample(source);
+      return option(source.id, source.title, `${sourceOrigin(source)} · ${sourceRowCount(source)} rows · ${source.schema.length} columns · schema v${source.version}`, source.id === 'metrics' ? 1.3 : source.id === 'onboarding' ? 0.8 : 0.4, {
+        datasource: source,
+        example: example(sample.columns.slice(0, 3), sample.rows.map((row) => row.slice(0, 3))),
+        exampleKind: 'source',
+      });
+    });
   }
   if (stepId === 'filter') {
     if (!names.includes('approval')) return [option('all', 'All rows', 'No approval column exists', 0.5)];
@@ -114,25 +154,7 @@ export function getOptions(stepId, session) {
       option('all', 'All rows', 'No row filter', 0.2),
     ];
   }
-  if (stepId === 'shape') {
-    if (goal === 'spend') return [
-      option('stage', 'Spend by stage', 'SUM(spent) grouped by stage', 1.4, { groupBy: 'stage', metric: 'spent', alias: 'total_spent', example: example(['stage', 'total_spent'], [['Security review', 43000], ['Implementation', 18000], ['Validation', 14000]]) }),
-      option('customer', 'Spend by customer', 'SUM(spent) grouped by customer', 0.9, { groupBy: 'customer', metric: 'spent', alias: 'total_spent', example: example(['customer', 'total_spent'], [['Aster Health', 21000], ['Bluebird Health', 22000], ['Northstar Labs', 18000]]) }),
-      option('rows', 'Raw rows', 'No aggregation', 0.2),
-    ];
-    if (goal === 'budget') return [
-      option('customer', 'Budget by customer', 'SUM(budget) grouped by customer', 1.2, { groupBy: 'customer', metric: 'budget', alias: 'total_budget' }),
-      option('stage', 'Budget by stage', 'SUM(budget) grouped by stage', 0.9, { groupBy: 'stage', metric: 'budget', alias: 'total_budget' }),
-      option('rows', 'Raw rows', 'No aggregation', 0.2),
-    ];
-    if (goal === 'status') return [
-      option('approval', 'Count by approval', 'COUNT(*) grouped by approval', 1.1, { groupBy: 'approval', metric: '*', alias: 'row_count' }),
-      option('stage', 'Count by stage', 'COUNT(*) grouped by stage', 0.9, { groupBy: 'stage', metric: '*', alias: 'row_count' }),
-      option('customer', 'Count by customer', 'COUNT(*) grouped by customer', 0.8, { groupBy: 'customer', metric: '*', alias: 'row_count' }),
-      option('rows', 'Raw rows', 'No aggregation', 0.2),
-    ];
-    return [option('rows', 'Projected rows', 'Use an explicit column projection', 0.5)];
-  }
+  if (stepId === 'shape') return shapeOptions(goal, datasource);
   if (stepId === 'versioning') return [
     option('auto', 'Advance on compatible versions', 'Auto-additive with the same output contract', 1.2),
     option('pinned', 'Pin the reviewed version', 'Hold this datasource version', 0.4),
@@ -149,6 +171,41 @@ export function getOptions(stepId, session) {
   return [];
 }
 
+function shapeOptions(goal, source) {
+  if (!source) return [];
+  if (goal === 'rows' || !['spend', 'budget', 'status'].includes(goal)) return [option('rows', 'Projected rows', 'Use an explicit column projection', 0.5)];
+  const names = source.schema.map(([name]) => name);
+  const metric = goal === 'spend' ? 'spent' : goal === 'budget' ? 'budget' : '*';
+  const alias = goal === 'spend' ? 'total_spent' : goal === 'budget' ? 'total_budget' : 'row_count';
+  const definitions = {
+    spend: [
+      ['stage', 'Spend by stage', 'SUM(spent) grouped by stage', 1.4, example(['stage', 'total_spent'], [['Security review', 43000], ['Implementation', 18000], ['Validation', 14000]])],
+      ['customer', 'Spend by customer', 'SUM(spent) grouped by customer', 0.9, example(['customer', 'total_spent'], [['Aster Health', 21000], ['Bluebird Health', 22000], ['Northstar Labs', 18000]])],
+    ],
+    budget: [
+      ['customer', 'Budget by customer', 'SUM(budget) grouped by customer', 1.2, example(['customer', 'total_budget'], [['Aster Health', 75000], ['Contoso', 60000], ['Acme Corp', 45000]])],
+      ['stage', 'Budget by stage', 'SUM(budget) grouped by stage', 0.9, example(['stage', 'total_budget'], [['Security review', 140000], ['Implementation', 55000]])],
+    ],
+    status: [
+      ['approval', 'Count by approval', 'COUNT(*) grouped by approval', 1.1, example(['approval', 'row_count'], [['Pending', 4], ['Not started', 2], ['Approved', 1]])],
+      ['stage', 'Count by stage', 'COUNT(*) grouped by stage', 0.9],
+      ['customer', 'Count by customer', 'COUNT(*) grouped by customer', 0.8],
+    ],
+  }[goal];
+  const fixed = new Set(definitions.map(([name]) => name));
+  const options = definitions.filter(([name]) => names.includes(name)).map(([name, label, description, prior, sample]) => option(name, label, description, prior, {
+    groupBy: name, metric, alias, example: source.custom ? undefined : sample,
+  }));
+  for (const [name] of source.schema) {
+    if (fixed.has(name) || name === metric || name === 'rows') continue;
+    const label = goal === 'spend' ? `Spend by ${name}` : goal === 'budget' ? `Budget by ${name}` : `Count by ${name}`;
+    const aggregation = goal === 'status' ? 'COUNT(*)' : `SUM(${metric})`;
+    options.push(option(`column:${name}`, label, `${aggregation} grouped by actual column ${name}`, 0.5, { groupBy: name, metric, alias }));
+  }
+  options.push(option('rows', 'Raw rows', 'No aggregation; project actual source columns', 0.2));
+  return options;
+}
+
 function numericFor(source, name) {
   return source.schema.find(([column]) => column === name)?.[1].match(/INT|HUGEINT|DECIMAL|DOUBLE|FLOAT|REAL|NUMERIC/i);
 }
@@ -156,6 +213,7 @@ function numericFor(source, name) {
 export function buildNodes(session) {
   const goal = session.answers.goal;
   const shape = session.answers.shape;
+  const groupBy = shape?.startsWith('column:') ? shape.slice(7) : shape;
   const source = DATASOURCES[session.answers.datasource];
   if (!source) return [];
   const names = source.schema.map(([name]) => name);
@@ -164,19 +222,20 @@ export function buildNodes(session) {
   if (session.answers.filter !== 'all') include('approval');
   if (shape === 'rows' || !shape) names.forEach(include);
   else {
-    include(shape);
+    include(groupBy);
     if (goal === 'spend') include('spent');
     if (goal === 'budget') include('budget');
   }
-  const nodes = [{ id: 'source', type: 'source', table: source.table, columns: projection, referencedVersion: source.version, autoAdditive: session.answers.versioning !== 'pinned' }];
+  const nodes = [{ id: 'source', type: 'source', table: source.table, columns: projection, referencedVersion: source.version, origin: source.origin || 'embedded', inputRows: sourceRowCount(source), autoAdditive: session.answers.versioning !== 'pinned' }];
   if (session.answers.filter && session.answers.filter !== 'all') {
     nodes.push({ id: 'filter', type: 'filter', column: 'approval', operator: session.answers.filter === 'open' ? '!=' : '=', value: session.answers.filter === 'open' ? 'Approved' : 'Pending' });
   }
   if (shape && shape !== 'rows') {
-    nodes.push({ id: 'aggregate', type: 'aggregate', groupBy: shape, function: goal === 'status' ? 'COUNT' : 'SUM', metric: goal === 'status' ? '*' : goal === 'spend' ? 'spent' : 'budget', alias: goal === 'status' ? 'row_count' : goal === 'spend' ? 'total_spent' : 'total_budget', direction: 'DESC' });
+    nodes.push({ id: 'aggregate', type: 'aggregate', groupBy, function: goal === 'status' ? 'COUNT' : 'SUM', metric: goal === 'status' ? '*' : goal === 'spend' ? 'spent' : 'budget', alias: goal === 'status' ? 'row_count' : goal === 'spend' ? 'total_spent' : 'total_budget', direction: 'DESC' });
   }
   if (session.answers.limit) nodes.push({ id: 'limit', type: 'limit', value: Number(session.answers.limit) });
-  nodes.push({ id: 'output', type: 'output', table: `retro_${goal || 'rows'}_${shape || 'output'}`.slice(0, 60) });
+  const outputShape = String(shape || 'output').replace(/^column:/, 'column_').replace(/[^A-Za-z0-9_]/g, '_');
+  nodes.push({ id: 'output', type: 'output', table: `retro_${goal || 'rows'}_${outputShape}`.slice(0, 60) });
   return nodes;
 }
 
@@ -189,7 +248,7 @@ export function buildContext(session, options) {
     current_step: step.id,
     answers: { ...session.answers },
     history: session.history.map(({ step, option_id, label }) => ({ step, option_id, label })),
-    datasource: datasource ? { id: datasource.id, version: datasource.version, schema: datasource.schema } : null,
+    datasource: datasource ? { id: datasource.id, table: datasource.table, version: datasource.version, rowCount: sourceRowCount(datasource), origin: datasource.origin || 'embedded', schema: datasource.schema } : null,
     pipeline: buildNodes(session),
     valid_options: options.map(({ id, label, description }) => ({ id, label, description })),
   };
@@ -242,7 +301,7 @@ export function nativeSteps() {
       all = getOptions('datasource', { answers: { goal: 'rows' } });
     } else if (step.id === 'shape') {
       const seen = new Set();
-      all = ['spend', 'budget', 'status', 'rows'].flatMap((goal) => getOptions('shape', { answers: { goal, datasource: 'metrics' } })).filter((option) => {
+      all = ['spend', 'budget', 'status', 'rows'].flatMap((goal) => Object.values(DATASOURCES).flatMap((source) => getOptions('shape', { answers: { goal, datasource: source.id } }))).filter((option) => {
         if (seen.has(option.id)) return false;
         seen.add(option.id);
         return true;

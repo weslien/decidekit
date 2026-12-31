@@ -21,7 +21,7 @@ Suggestions are constrained to current valid options. They never advance state o
 | Language bindings | [`rust/bindings/`](rust/bindings/) | PyO3, N-API (`decidekit-node`, Node 18+), and WASM (`decidekit-wasm`) APIs |
 | Shared contracts | [`contracts/`](contracts/) | Language-neutral interview/decision fixtures, JSON Schema, and Python/Rust runners with loopback HTTP coverage |
 | Browser component | [`ui/`](ui/) | Accessible `<decidekit-interview>` Web Component and connected/offline demo |
-| Static terminal | [`website/`](website/) | Retro-modern WebGPU/ASCII decision flow with real DuckDB-WASM execution |
+| Static terminal | [`website/`](website/) | Retro-modern WebGPU/ASCII decision flow with embedded/custom CSV data and real DuckDB-WASM execution |
 | Deployed static artifact | [`docs/`](docs/) | GitHub Pages site generated from `website/`; deployed from `main` → `/docs` with HTTPS enforced |
 | Examples | [`examples/`](examples/) | Connected/rules interview plus an opt-in thresholded auto-answer policy with human fallback and review stop |
 | Agent guidance | [`skills/decidekit/`](skills/decidekit/) and [`AGENTS.md`](AGENTS.md) | Integration, privacy, evaluation, troubleshooting, and release checklists |
@@ -34,8 +34,8 @@ The [static terminal](website/README.md) provides an editable goal, seven depend
 
 - `TinyGPU-1` runs real WGSL compute passes for a 16-feature, 8-hidden-unit tanh scorer and softmax. `TinyCPU-1` is the labeled equivalent fallback. **These are hand-weighted demonstration parameters, not Clef or production model weights.**
 - Optional remote SystemOne scoring requires an explicitly configured endpoint and model. Endpoint errors remain visible; there is no silent rules fallback.
-- Compiled SQL runs locally against embedded CSV rows in DuckDB-WASM. The default materialized table is **browser-session storage only**, not durable storage, an asynchronous backend job, or an external catalog write.
-- Local mode needs no CDN or credentials and makes no external HTTP requests. Remote mode sends decision context only to the configured CORS-enabled endpoint; DuckDB execution remains local.
+- Compiled SQL runs locally against embedded or custom CSV rows in DuckDB-WASM. The default materialized table is **browser-session storage only**, not durable storage, an asynchronous backend job, or an external catalog write.
+- Embedded and local-file mode needs no CDN or credentials and makes no external HTTP requests. A custom URL is fetched only after explicit Add, with credentials omitted. Remote SystemOne mode sends decision context only to the configured endpoint; DuckDB execution remains local.
 - DuckDB-WASM, workers, compressed engines, and licenses are vendored and checksum-verified. The build does not depend on the separate evroc workspace.
 
 ### Example gallery // four dependent flows
@@ -51,8 +51,16 @@ Use **EXAMPLE INTENTS** in the introduction to load a goal. Presets never auto-s
 
 Screenshots: [spend](website/screenshots/04-result.png) · [budget](website/screenshots/09-example-budget.png) · [status](website/screenshots/10-example-status.png) · [raw rows](website/screenshots/11-example-rows.png).
 
+### Data library and custom CSVs
+
+The active-data panel identifies the exact input table, origin, row count, DuckDB schema, and sample rows; illustrative option examples are labeled separately. Five embedded fictional sources are included: metrics, onboarding, plans, expenses, and telemetry.
+
+Add one or more custom `.csv` files from the device or an explicit http(s) CORS URL. HTTPS deployments require HTTPS dataset URLs under browser mixed-content rules. DuckDB inspects the actual schema before the source becomes selectable, and actual columns become valid grouping choices. Compatibility is explicit: spend needs `stage` + `approval` + numeric `spent`; budget needs `customer` + `approval` + numeric `budget`; status needs `customer` + `approval`; raw rows accept any CSV. Filter choices are fixed presets, with **All rows** always available.
+
+Prototype limits are 32 total sources, 5 MB per CSV, 10,000 rows, and 64 columns. All library cards remain visible without an inner scroll region. Restart preserves custom sources; reload clears them. Successful URL adds clear the input; query strings are omitted from labels and context. Local files never leave the tab. URL hosts receive only the explicit fetch, with credentials omitted; avoid query secrets. SystemOne context contains generic custom IDs, schema, row counts, and origin type—not CSV text, sample rows, filenames, or source URLs. Review screens distinguish original intent from the confirmed options that control SQL. See the [data guide](website/README.md#data-sources-and-custom-csvs) for verified custom examples.
+
 ```bash
-# Build and run WebGPU/CPU, four example flows, override, remote, reduced-motion, and mobile checks
+# Build and run WebGPU/CPU, embedded/custom CSV, privacy, override, remote, and mobile checks
 PYTHONUNBUFFERED=1 python3 website/build.py --test
 
 # Preview the generated site

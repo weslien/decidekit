@@ -39,6 +39,14 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/v1/models":
             self.send_json({"data": [{"id": "any-model", "capabilities": ["decisions"]}]})
+        elif self.path.split("?", 1)[0] == "/data/remote.csv":
+            body = b"customer,stage,approval,budget,spent,region\nRemote A,Design,Pending,4000,100,EU\nRemote B,Build,Pending,5000,300,US\nRemote C,Design,Approved,6000,700,EU\n"
+            self.server.data_seen.append({"path": self.path, "cookie": self.headers.get("Cookie"), "authorization": self.headers.get("Authorization")})
+            self.send_response(200)
+            self.send_header("Content-Type", "text/csv")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
         else:
             super().do_GET()
 
@@ -87,6 +95,7 @@ class Handler(SimpleHTTPRequestHandler):
 def make_server():
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     server.seen = []
+    server.data_seen = []
     return server
 
 

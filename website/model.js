@@ -173,10 +173,14 @@ export class TinyDecisionModel {
   }
 
   async score(context, options) {
-    if (options.length > MAX_OPTIONS) throw new Error(`Tiny decision model supports at most ${MAX_OPTIONS} options`);
+    const exceedsGPU = options.length > MAX_OPTIONS;
+    if (exceedsGPU) {
+      this.engine = 'cpu'; this.model = 'TinyCPU-1';
+      this.reason = `${options.length} valid options exceed the ${MAX_OPTIONS}-option WebGPU demo limit; using the labeled CPU fallback.`;
+    }
     const input = buildModelInput(context, options);
     let probabilities;
-    if (this.device && this.logitsPipeline) {
+    if (!exceedsGPU && this.device && this.logitsPipeline) {
       try {
         probabilities = await this.gpuProbabilities(input, options.length);
         this.engine = 'webgpu'; this.model = 'TinyGPU-1'; this.reason = null;

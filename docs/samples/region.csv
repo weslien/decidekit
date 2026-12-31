@@ -1,0 +1,4 @@
+customer,stage,approval,budget,spent,region
+Sample A,Design,Pending,4000,100,EU
+Sample B,Build,Pending,5000,300,US
+Sample C,Design,Approved,6000,700,EU

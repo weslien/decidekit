@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import json
 import threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -85,8 +86,9 @@ def complete_flow(page, backtrack=False, override=False, screenshots=True):
     page.wait_for_selector('[data-action="complete"]', timeout=90000)
 
 
-def run_manual_flow(page, selections):
-    for index, option_id in enumerate(selections):
+def run_manual_flow(page, selections, start=0):
+    for offset, option_id in enumerate(selections):
+        index = start + offset
         wait_step(page, index)
         assert_context(page, index)
         page.locator(f'[data-option="{option_id}"]').click()
@@ -247,6 +249,140 @@ def main():
             assert not example_errors, example_errors
             examples.close()
 
+            custom = browser.new_page(viewport={"width": 1440, "height": 1000})
+            custom_errors = []
+            custom.on("pageerror", lambda error: custom_errors.append(str(error)))
+            custom.goto(url, wait_until="domcontentloaded")
+            custom.wait_for_function("window.decidekitDemo?.ready === true", timeout=120000)
+            assert custom.evaluate("window.decidekitDemo.datasets.map((source) => source.id)") == ["metrics", "onboarding", "plans", "expenses", "telemetry"]
+            sample_response = custom.request.get(f"{origin}/samples/region.csv")
+            assert sample_response.ok
+            assert "Sample A" in sample_response.text()
+            large_score = custom.evaluate("""async () => {
+                const options = Array.from({ length: 9 }, (_, index) => ({ id: `option-${index}`, label: `Option ${index}`, description: 'test', prior: 0.5 }));
+                return window.decidekitDemo.state.model.score({ goal: 'status', history: [], current_step: 'status', answers: {}, datasource: null, pipeline: [], valid_options: [] }, options);
+            }""")
+            assert large_score["engine"] == "cpu"
+            assert large_score["model"] == "TinyCPU-1"
+            assert len(large_score["probabilities"]) == 9
+            assert abs(sum(large_score["probabilities"].values()) - 1) < 0.0001
+            assert "exceed" in large_score["reason"]
+            local_csv = b"customer,stage,approval,budget,spent,region\nLocal A,Design,Pending,1000,200,EU\nLocal B,Build,Pending,2000,500,US\nLocal C,Design,Approved,3000,700,EU\n"
+            custom.locator('#csv-file').set_input_files({"name": "local.csv", "mimeType": "text/csv", "buffer": local_csv})
+            custom.locator('[data-action="add-file"]').click()
+            custom.wait_for_function("window.decidekitDemo.datasets.length === 6 && !window.decidekitDemo.state.busy", timeout=120000)
+            local_source = custom.evaluate("window.decidekitDemo.datasets.find((source) => source.id === 'custom-1')")
+            assert local_source["rowCount"] == 3
+            assert local_source["origin"] == "local-file"
+            assert local_source["schema"][-1] == ["region", "VARCHAR"]
+            assert local_source["sample"]["rows"][0][0] == "Local A"
+            custom.context.add_cookies([{"name": "session", "value": "do-not-send", "url": origin}])
+            custom.locator('#csv-url').fill(f"{origin}/data/remote.csv?token=url-secret")
+            custom.locator('[data-action="add-url"]').click()
+            custom.wait_for_function("window.decidekitDemo.datasets.length === 7 && !window.decidekitDemo.state.busy", timeout=120000)
+            remote_source = custom.evaluate("window.decidekitDemo.datasets.find((source) => source.id === 'custom-2')")
+            assert remote_source["rowCount"] == 3
+            assert remote_source["origin"] == "cors-url"
+            assert remote_source["originLabel"] == f"{origin}/data/remote.csv"
+            assert remote_source["sample"]["rows"][0][0] == "Remote A"
+            assert custom.locator('#csv-url').input_value() == ""
+            assert "url-secret" not in custom.locator('.dataset-manager').inner_text()
+            assert custom.locator('#dataset-list').evaluate("(element) => getComputedStyle(element).overflowY === 'visible' && element.scrollHeight <= element.clientHeight + 1")
+            assert len(server.data_seen) == 1
+            assert server.data_seen[0]["cookie"] is None
+            assert server.data_seen[0]["authorization"] is None
+            assert "token=url-secret" in server.data_seen[0]["path"]
+            assert "local.csv" in custom.locator('#dataset-list').inner_text()
+            assert "remote.csv" in custom.locator('#dataset-list').inner_text()
+            custom.locator('.dataset-manager').screenshot(path=str(SHOTS / "13-data-library.png"))
+
+            custom.locator('[data-preset="spend"]').click()
+            custom.locator('[data-action="begin"]').click()
+            wait_step(custom, 0)
+            custom.locator('[data-option="spend"]').click()
+            custom.locator('[data-action="confirm"]').click()
+            wait_step(custom, 1)
+            private_context = custom.evaluate("JSON.stringify(window.decidekitDemo.context)")
+            for forbidden in ["Local A", "Local B", "Remote A", "local.csv", "remote.csv", "url-secret", "Local file"]:
+                assert forbidden not in private_context, (forbidden, private_context)
+            option_ids = [option["id"] for option in custom.evaluate("window.decidekitDemo.context.valid_options")]
+            assert "custom-1" in option_ids and "custom-2" in option_ids
+            run_manual_flow(custom, ["custom-1", "pending", "column:region", "pinned", "100", "preview"], start=1)
+            custom.locator('[data-action="complete"]').click()
+            custom.wait_for_function("window.decidekitDemo.result?.rowCount === 2", timeout=120000)
+            local_result = custom.evaluate("window.decidekitDemo.result")
+            assert local_result["sourceId"] == "custom-1"
+            assert local_result["sourceOrigin"] == "local-file"
+            assert local_result["inputRowCount"] == 3
+            assert local_result["columns"] == ["region", "total_spent"]
+            assert local_result["rows"] == [{"region": "US", "total_spent": 500}, {"region": "EU", "total_spent": 200}]
+            assert "custom_1" in local_result["sql"]
+            assert "custom-1" in custom.locator('#active-data-summary').inner_text()
+            assert "Local A" in custom.locator('#active-data-body').inner_text()
+            assert "FIRST 3 ROWS" in custom.locator('#active-data-body').inner_text()
+            assert custom.locator('#active-data-body .example-table-wrap tbody tr').count() == 3
+            assert custom.locator('.result-table tbody tr').evaluate_all("(rows) => rows.map((row) => [...row.cells].map((cell) => cell.textContent))") == [["US", "500"], ["EU", "200"]]
+            assert "INTENT ≠ SQL" in custom.locator('.plan-note').inner_text()
+            capture(custom, "14-custom-local-result.png")
+
+            custom.locator('[data-action="restart"]').click()
+            custom.locator('#intro').wait_for(state="visible")
+            assert custom.evaluate("window.decidekitDemo.datasets.length") == 7
+            custom.locator('[data-preset="budget"]').click()
+            custom.locator('.remote-config summary').click()
+            custom.locator('#endpoint').fill(endpoint)
+            custom.locator('#model').fill('any-model')
+            custom.locator('#token').fill('dummy')
+            remote_request_start = len(server.seen)
+            custom.locator('[data-action="begin"]').click()
+            wait_step(custom, 0)
+            custom.locator('[data-option="budget"]').click()
+            custom.locator('[data-action="confirm"]').click()
+            wait_step(custom, 1)
+            private_context = custom.evaluate("JSON.stringify(window.decidekitDemo.context)")
+            for forbidden in ["Local A", "Remote A", "local.csv", "remote.csv", "url-secret"]:
+                assert forbidden not in private_context, (forbidden, private_context)
+            remote_payloads = [json.dumps(request["payload"]) for request in server.seen[remote_request_start:]]
+            assert remote_payloads
+            for payload in remote_payloads:
+                for forbidden in ["Local A", "Remote A", "local.csv", "remote.csv", "url-secret"]:
+                    assert forbidden not in payload, (forbidden, payload)
+            assert all(request["authorization"] == "Bearer dummy" for request in server.seen[remote_request_start:])
+            run_manual_flow(custom, ["custom-2", "all", "column:region", "pinned", "100", "preview"], start=1)
+            custom.locator('[data-action="complete"]').click()
+            custom.wait_for_function("window.decidekitDemo.result?.rowCount === 2", timeout=120000)
+            remote_result = custom.evaluate("window.decidekitDemo.result")
+            assert remote_result["sourceId"] == "custom-2"
+            assert remote_result["sourceOrigin"] == "cors-url"
+            assert remote_result["inputRowCount"] == 3
+            assert remote_result["rows"] == [{"region": "EU", "total_budget": 10000}, {"region": "US", "total_budget": 5000}]
+            assert "url-secret" not in custom.locator('#active-data-body').inner_text()
+            assert remote_source["originLabel"] in custom.locator('#active-data-body').inner_text()
+            assert custom.locator('.result-table tbody tr').evaluate_all("(rows) => rows.map((row) => [...row.cells].map((cell) => cell.textContent))") == [["EU", "10000"], ["US", "5000"]]
+            capture(custom, "15-custom-url-result.png")
+
+            custom.locator('[data-action="restart"]').click()
+            custom.locator('#intro').wait_for(state="visible")
+            custom.locator('[data-remove-dataset="custom-1"]').click()
+            custom.wait_for_function("window.decidekitDemo.datasets.length === 6 && !window.decidekitDemo.state.busy", timeout=120000)
+            assert custom.evaluate("window.decidekitDemo.datasets.some((source) => source.id === 'custom-1')") is False
+            assert custom.evaluate("window.decidekitDemo.datasets.some((source) => source.id === 'custom-2')") is True
+            custom.reload(wait_until="domcontentloaded")
+            custom.wait_for_function("window.decidekitDemo?.ready === true", timeout=120000)
+            assert custom.evaluate("window.decidekitDemo.datasets.length") == 5
+            custom.locator('#csv-file').set_input_files({"name": "empty.csv", "mimeType": "text/csv", "buffer": b""})
+            custom.locator('[data-action="add-file"]').click()
+            custom.wait_for_function("!window.decidekitDemo.state.busy && document.querySelector('#dataset-status').classList.contains('error')", timeout=120000)
+            assert custom.evaluate("window.decidekitDemo.datasets.length") == 5
+            assert "DATASET ERROR" in custom.locator('#dataset-status').inner_text()
+            custom.locator('#csv-url').fill("file:///etc/passwd")
+            custom.locator('[data-action="add-url"]').click()
+            custom.wait_for_function("!window.decidekitDemo.state.busy && document.querySelector('#dataset-status').classList.contains('error')", timeout=120000)
+            assert "http or https" in custom.locator('#dataset-status').inner_text()
+            assert custom.evaluate("window.decidekitDemo.datasets.length") == 5
+            assert not custom_errors, custom_errors
+            custom.close()
+
             mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
             mobile_errors = []
             mobile.on("pageerror", lambda error: mobile_errors.append(str(error)))
@@ -254,6 +390,8 @@ def main():
             mobile.wait_for_function("window.decidekitDemo?.ready === true", timeout=120000)
             assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth")
             mobile.locator('.example-presets').screenshot(path=str(SHOTS / "12-mobile-presets.png"))
+            mobile.locator('.dataset-manager').screenshot(path=str(SHOTS / "16-mobile-data-library.png"))
+            assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth")
             mobile.locator('[data-action="begin"]').click()
             complete_flow(mobile, screenshots=False)
             mobile.locator('[data-action="complete"]').click()
@@ -278,7 +416,7 @@ def main():
             assert not mobile_errors, mobile_errors
             mobile.close()
             browser.close()
-        print("Static WebGPU/CPU, four example flows, manual override, context, backtrack, remote auth, reduced-motion, DuckDB, and mobile checks passed")
+        print("Static WebGPU/CPU, embedded and custom CSV flows, data privacy, manual override, context, backtrack, remote auth, reduced-motion, DuckDB, and mobile checks passed")
     finally:
         server.shutdown()
         server.server_close()

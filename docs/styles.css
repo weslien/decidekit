@@ -113,8 +113,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 #status { display: flex; flex-wrap: wrap; gap: 14px; padding: 8px 16px; color: var(--muted); font-size: 9px; }
 #status.has-error { color: var(--orange); }
 .error-text { color: var(--orange); }
-.intro { position: fixed; z-index: 50; inset: 0; display: grid; place-items: center; padding: 20px; overflow: auto; background: rgba(5,6,7,.96); }
-.intro-card { width: min(900px,100%); padding: clamp(22px,4vw,48px); background: var(--ink); border: 2px solid var(--acid); box-shadow: 12px 12px 0 var(--orange); }
+.intro { position: fixed; z-index: 50; inset: 0; display: block; padding: 20px; overflow: auto; background: rgba(5,6,7,.96); }
+.intro-card { width: min(900px,100%); margin: 0 auto; padding: clamp(22px,4vw,48px); background: var(--ink); border: 2px solid var(--acid); box-shadow: 12px 12px 0 var(--orange); }
 .intro-card h1 { margin: 8px 0 20px; font-family: var(--display); font-size: clamp(50px,9vw,108px); font-weight: 900; line-height: .82; letter-spacing: -5px; }
 .intro-card h1 span { color: var(--acid); text-shadow: 4px 4px 0 #333; }
 .intro-copy { max-width: 720px; color: var(--muted); font-size: 12px; line-height: 1.6; }
@@ -170,3 +170,48 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
 }
+
+/* Data provenance and custom dataset library */
+.data-panel { margin-bottom: 16px; border: 1px solid var(--line); background: #080a0b; }
+.data-panel details { border-bottom: 1px solid var(--line); }
+.data-panel details:last-child { border-bottom: 0; }
+.data-panel summary { padding: 9px; color: var(--acid); cursor: pointer; font-size: 9px; font-weight: 700; letter-spacing: .7px; }
+#active-data-body, #library-data-body { padding: 0 9px 10px; color: var(--muted); font-size: 9px; line-height: 1.5; }
+.data-title { margin: 0 0 5px; color: var(--paper); font-size: 11px; overflow-wrap: anywhere; }
+.data-meta { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+.data-meta span, .dataset-goal { padding: 2px 4px; color: var(--orange); border: 1px solid var(--orange); font-size: 8px; }
+.data-schema { width: 100%; margin-top: 7px; border-collapse: collapse; font-size: 8px; }
+.data-schema th, .data-schema td { padding: 3px; border: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; }
+.data-schema th { color: var(--acid); }
+.data-note { margin: 7px 0 0; color: var(--muted); }
+.library-row { padding: 6px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.library-row:first-child { border-top: 0; }
+.library-row strong { display: block; color: var(--paper); font-size: 9px; }
+.dataset-manager { margin-top: 16px; padding: 12px; border: 1px solid var(--line); }
+.dataset-explainer { color: var(--muted); font-size: 10px; line-height: 1.5; }
+.dataset-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; max-height: none; margin: 10px 0; padding-right: 5px; overflow: visible; }
+.dataset-card { min-width: 0; padding: 9px; background: var(--panel); border: 1px solid var(--line); }
+.dataset-card h3 { margin: 0 0 4px; color: var(--paper); font-family: var(--display); font-size: 16px; text-transform: uppercase; overflow-wrap: anywhere; }
+.dataset-card p { margin: 4px 0; color: var(--muted); font-size: 9px; line-height: 1.45; overflow-wrap: anywhere; }
+.dataset-card .dataset-goal { display: inline-block; margin: 2px; }
+.dataset-remove { margin-top: 6px; padding: 4px 6px; font-size: 8px; }
+.dataset-add-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.dataset-add-card { min-width: 0; padding: 9px; border: 1px solid var(--line); }
+.dataset-add-card p { color: var(--muted); font-size: 9px; line-height: 1.45; }
+.dataset-add-card .button { margin-top: 8px; font-size: 9px; }
+.dataset-file-label { display: block; margin-top: 6px; color: var(--muted); font-size: 9px; overflow-wrap: anywhere; }
+.dataset-status { min-height: 16px; margin: 9px 0 0; color: var(--acid); font-size: 10px; overflow-wrap: anywhere; }
+.dataset-status.error { color: var(--orange); }
+.example-label { margin: 8px 0 0; color: var(--orange); font-size: 8px; letter-spacing: .5px; }
+.option.selected .example-label, .option:hover .example-label { color: var(--ink); }
+.option-origin { display: inline-block; margin-bottom: 6px; padding: 2px 4px; color: var(--orange); border: 1px solid var(--orange); font-size: 8px; }
+.option.selected .option-origin, .option:hover .option-origin { color: var(--ink); border-color: var(--ink); }
+@media (max-width: 760px) {
+  .dataset-list, .dataset-add-grid { grid-template-columns: 1fr; }
+  .dataset-list { max-height: none; }
+}
+
+.plan-note { margin: 0 0 14px; padding: 10px; color: var(--paper); background: #11151a; border-left: 4px solid var(--orange); font-size: 10px; line-height: 1.55; }
+.plan-note strong { color: var(--acid); }
+
+.sample-link { display: inline-block; margin-top: 8px; color: var(--acid); font-size: 9px; }

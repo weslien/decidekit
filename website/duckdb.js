@@ -1,5 +1,5 @@
 import * as duckdb from './vendor/duckdb/duckdb-bundle.mjs';
-import { DATASOURCES, buildNodes, compileSQL } from './flow.js';
+import { DATASOURCES, buildNodes, compileSQL, sourceRowCount } from './flow.js';
 
 let databasePromise;
 
@@ -82,12 +82,36 @@ function arrowResult(table) {
   return { columns, rows, types: Object.fromEntries(fields.map((field) => [field.name, String(field.type)])), rowCount: rows.length };
 }
 
+export async function inspectCSV(table, csv) {
+  const { connection, database, kind } = await getDatabase();
+  const filename = `${table}.csv`;
+  await connection.query(`DROP TABLE IF EXISTS ${quote(table)}`);
+  await database.registerFileBuffer(filename, new TextEncoder().encode(csv));
+  await connection.query(`CREATE TABLE ${quote(table)} AS SELECT * FROM read_csv_auto('${filename}', header = true)`);
+  const described = arrowResult(await connection.query(`DESCRIBE SELECT * FROM ${quote(table)}`));
+  const schema = described.rows.map((row) => [row.column_name, row.column_type]);
+  const counted = arrowResult(await connection.query(`SELECT COUNT(*) AS row_count FROM ${quote(table)}`));
+  const rowCount = Number(counted.rows[0].row_count);
+  const sampled = arrowResult(await connection.query(`SELECT * FROM ${quote(table)} LIMIT 3`));
+  return {
+    schema,
+    rowCount,
+    sample: { columns: sampled.columns, rows: sampled.rows.map((row) => sampled.columns.map((column) => row[column])) },
+    engine: kind,
+  };
+}
+
+export async function dropCSV(table) {
+  const { connection } = await getDatabase();
+  await connection.query(`DROP TABLE IF EXISTS ${quote(table)}`);
+}
+
 export async function runPipeline(session, materialize) {
   const { connection, kind, database } = await getDatabase();
   const source = DATASOURCES[session.answers.datasource];
   if (!source) throw new Error('Choose a datasource before running the pipeline');
-  for (const table of Object.keys(DATASOURCES)) {
-    await connection.query(`DROP TABLE IF EXISTS ${quote(table)}`);
+  for (const source of Object.values(DATASOURCES)) {
+    await connection.query(`DROP TABLE IF EXISTS ${quote(source.table)}`);
   }
   const output = buildNodes(session).at(-1).table;
   await connection.query(`DROP TABLE IF EXISTS ${quote(output)}`);
@@ -96,5 +120,5 @@ export async function runPipeline(session, materialize) {
   const sql = compileSQL(session, materialize);
   const result = await connection.query(sql);
   const selected = materialize ? await connection.query(`SELECT * FROM ${quote(output)}`) : result;
-  return { ...arrowResult(selected), engine: kind, materialized: materialize, outputTable: output, sql };
+  return { ...arrowResult(selected), engine: kind, materialized: materialize, outputTable: output, sql, sourceId: source.id, sourceTable: source.table, sourceOrigin: source.origin || 'embedded', inputRowCount: sourceRowCount(source) };
 }

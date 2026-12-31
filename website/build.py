@@ -24,7 +24,7 @@ subprocess.run([
 if DIST.exists():
     shutil.rmtree(DIST)
 DIST.mkdir(parents=True)
-for name in ["index.html", "styles.css", "app.js", "flow.js", "model.js", "gpu-device.js", "gpu.js", "ascii.js", "duckdb.js"]:
+for name in ["index.html", "styles.css", "app.js", "flow.js", "model.js", "gpu-device.js", "gpu.js", "ascii.js", "duckdb.js", "datasets.js"]:
     shutil.copy2(WEBSITE / name, DIST / name)
 shutil.copytree(PKG, DIST / "pkg", dirs_exist_ok=True)
 (DIST / "pkg/.gitignore").unlink(missing_ok=True)
@@ -37,6 +37,7 @@ for name in [
 ]:
     shutil.copy2(VENDOR / name, duckdb_dist / name)
 shutil.copytree(VENDOR / "licenses", duckdb_dist / "licenses")
+shutil.copytree(WEBSITE / "samples", DIST / "samples", dirs_exist_ok=True)
 if "--pages" in sys.argv:
     pages = ROOT / "docs"
     if pages.exists():

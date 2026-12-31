@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Decidekit: a retro-modern, WebGPU-powered decision interview with full context and real DuckDB-WASM output.">
+  <meta name="description" content="Decidekit: a retro-modern WebGPU decision interview with clear data provenance, embedded/custom CSV sources, and real DuckDB-WASM output.">
   <title>DECIDEKIT // CONTEXT IS THE INTERFACE</title>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand"><span class="brand-mark">D/K</span><span>DECIDEKIT<small>DECISION SYSTEMS // STATIC TERMINAL</small></span></div>
-    <div class="badges"><span id="render-mode" class="badge">BOOT // RASTER</span><span id="model-mode" class="badge">BOOT // MODEL</span><button id="motion-toggle" class="badge button-plain" data-action="motion" type="button">MOTION: ON</button><button id="sound-toggle" class="badge button-plain" data-action="sound" type="button">SOUND: OFF</button></div>
+    <div class="badges"><span id="data-mode" class="badge">DATA // BOOT</span><span id="render-mode" class="badge">BOOT // RASTER</span><span id="model-mode" class="badge">BOOT // MODEL</span><button id="motion-toggle" class="badge button-plain" data-action="motion" type="button">MOTION: ON</button><button id="sound-toggle" class="badge button-plain" data-action="sound" type="button">SOUND: OFF</button></div>
   </header>
   <div class="ticker ticker-top" aria-hidden="true"><div>CHOICE → CONTEXT → CONFIRM → COMPUTE → COMMIT&nbsp;&nbsp;&nbsp; CHOICE → CONTEXT → CONFIRM → COMPUTE → COMMIT&nbsp;&nbsp;&nbsp; CHOICE → CONTEXT → CONFIRM → COMPUTE → COMMIT&nbsp;&nbsp;&nbsp;</div></div>
   <main class="layout">
@@ -36,11 +36,15 @@
       </div>
     </section>
     <aside class="context-panel">
+      <section class="data-panel" aria-label="Data sources and active query input">
+        <details id="active-data" open><summary id="active-data-summary">ACTIVE DATA // NONE</summary><div id="active-data-body"></div></details>
+        <details id="library-data"><summary id="library-data-summary">DATA LIBRARY // LOADING</summary><div id="library-data-body"></div></details>
+      </section>
       <p class="kicker">MODEL CONTEXT // LIVE TAPE</p>
       <div id="history" class="history"></div>
       <pre id="context" tabindex="0" aria-label="Full model context including prior decisions"></pre>
       <section id="model-card" class="model-card"></section>
-      <section class="rail-card context-note"><p class="kicker">PRIVACY // BY DESIGN</p><p>Local mode keeps intent and schema on this device. Remote mode sends the displayed context to your chosen SystemOne endpoint. No credentials are logged.</p></section>
+      <section class="rail-card context-note"><p class="kicker">PRIVACY // BY DESIGN</p><p>Local files stay in this tab. URL CSVs are fetched only after Add with credentials omitted. SystemOne receives intent, answers, schema, row counts, and origin type—not CSV text, sample rows, filenames, or source URLs. Review the live context before remote initialization.</p></section>
     </aside>
   </main>
   <footer class="statusbar"><div id="status"></div><div class="ticker ticker-bottom" aria-hidden="true"><div>CONTEXT IS THE INTERFACE // CONFIRM BEFORE COMPUTE // CONTEXT IS THE INTERFACE // CONFIRM BEFORE COMPUTE //</div></div></footer>
@@ -48,7 +52,7 @@
     <section class="intro-card">
       <p class="kicker">A STATIC DECISION TERMINAL // WEBGPU + DUCKDB-WASM</p>
       <h1>THINK IN<br><span>DEPENDENCIES.</span></h1>
-      <p class="intro-copy">A retro-modern interview where every answer becomes part of the next model context. Score options locally on WebGPU, override them yourself, then compute the resulting pipeline on real embedded rows.</p>
+      <p class="intro-copy">A retro-modern interview where every answer becomes part of the next model context. Score options locally on WebGPU, override them yourself, then compute the resulting pipeline on real embedded or custom CSV rows.</p>
       <label class="input-label" for="intent"> CLEAR GOAL // INTENT<textarea id="intent">Build and asynchronously materialize pending spend by stage. Allow compatible additive updates and keep 500 rows.</textarea></label>
       <div class="example-presets" role="group" aria-labelledby="preset-label">
         <p id="preset-label" class="input-label">EXAMPLE INTENTS // LOAD, REVIEW, THEN INITIALIZE</p>
@@ -59,7 +63,17 @@
           <button type="button" class="preset" data-preset="rows" aria-pressed="false"><span>04 // ROWS</span><strong>Raw telemetry</strong><small>Telemetry events → projected rows → preview</small></button>
         </div>
       </div>
-      <details class="remote-config"><summary>REMOTE SYSTEMONE // OPTIONAL</summary><div class="config-grid"><label class="input-label" for="endpoint">ENDPOINT<input id="endpoint" placeholder="https://gateway.example/v1/systemone" autocomplete="off"></label><label class="input-label" for="model">MODEL<input id="model" value="Cloudflare/clef-flash" autocomplete="off"></label><label class="input-label" for="token">TOKEN // OPTIONAL<input id="token" type="password" autocomplete="off"></label></div><p>Remote mode requires endpoint CORS. Leave endpoint blank for the local WebGPU/CPU model.</p></details>
+      <section class="dataset-manager" aria-labelledby="dataset-manager-title">
+        <p id="dataset-manager-title" class="kicker">DATA LIBRARY // CHOOSE THE ROWS BEING OPERATED ON</p>
+        <p class="dataset-explainer">Embedded sources are fictional. Add one or more custom CSVs before initializing or after Restart. DuckDB inspects the actual header, types, and row count. Custom data stays in this tab and clears on reload.</p>
+        <div id="dataset-list" class="dataset-list"></div>
+        <div class="dataset-add-grid">
+          <div class="dataset-add-card"><label class="input-label" for="csv-file">LOCAL CSV // READ ON THIS DEVICE<input id="csv-file" type="file" accept=".csv,text/csv"></label><span id="csv-file-label" class="dataset-file-label">NO FILE SELECTED</span><button type="button" class="button" data-action="add-file">INSPECT + ADD LOCAL CSV</button></div>
+          <div class="dataset-add-card"><label class="input-label" for="csv-url">CORS CSV URL // EXPLICIT FETCH<input id="csv-url" type="url" placeholder="https://example.org/data.csv" autocomplete="off"></label><button type="button" class="button" data-action="add-url">FETCH + ADD CORS CSV</button><p>Credentials are omitted. The host receives the URL request; query secrets are not displayed or sent to SystemOne.</p><a class="sample-link" href="./samples/region.csv" download>DOWNLOAD FICTIONAL SAMPLE CSV</a></div>
+        </div>
+        <p id="dataset-status" class="dataset-status" role="status" aria-live="polite"></p>
+      </section>
+      <details class="remote-config"><summary>REMOTE SYSTEMONE // OPTIONAL</summary><div class="config-grid"><label class="input-label" for="endpoint">ENDPOINT<input id="endpoint" placeholder="https://gateway.example/v1/systemone" autocomplete="off"></label><label class="input-label" for="model">MODEL<input id="model" value="Cloudflare/clef-flash" autocomplete="off"></label><label class="input-label" for="token">TOKEN // OPTIONAL<input id="token" type="password" autocomplete="off"></label></div><p>Remote mode requires endpoint CORS. SystemOne receives decision context and schema metadata, never custom CSV row values or source URLs. Leave endpoint blank for the local WebGPU/CPU model.</p></details>
       <button type="button" class="button primary begin-button" data-action="begin">INITIALIZE DECISION FLOW →</button>
       <div class="intro-meta"><span>WEBGPU DECISION MODEL</span><span>ASCII + RASTER ANIMATION</span><span>REAL DUCKDB OUTPUT</span></div>
     </section>
