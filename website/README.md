@@ -1,5 +1,7 @@
 # Decidekit static decision terminal
 
+**Live site:** <https://weslien.github.io/decidekit/>
+
 A retro-modern, static browser demo of the Decidekit interview contract. It combines a persistent WebGPU raster, animated ASCII, stark phosphor/orange/paper contrasts, and a real dependent decision flow. Seven model-question stages lead to a non-question review screen; every prior answer is included in the next scoring context.
 
 ![Completed decision flow](screenshots/04-result.png)

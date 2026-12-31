@@ -1,5 +1,7 @@
 # Decidekit
 
+**Live static terminal:** <https://weslien.github.io/decidekit/>
+
 A small, dependency-free Python library for **typed decisions and human-confirmed interviews** against **any SystemOne/Jev-compatible endpoint**. It includes a decision client, a constrained interview state machine, an in-memory session store, tests, and agent skills.
 
 - Any endpoint URL and model ID; optional bearer token and custom headers.
