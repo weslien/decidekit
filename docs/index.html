@@ -50,6 +50,15 @@
       <h1>THINK IN<br><span>DEPENDENCIES.</span></h1>
       <p class="intro-copy">A retro-modern interview where every answer becomes part of the next model context. Score options locally on WebGPU, override them yourself, then compute the resulting pipeline on real embedded rows.</p>
       <label class="input-label" for="intent"> CLEAR GOAL // INTENT<textarea id="intent">Build and asynchronously materialize pending spend by stage. Allow compatible additive updates and keep 500 rows.</textarea></label>
+      <div class="example-presets" role="group" aria-labelledby="preset-label">
+        <p id="preset-label" class="input-label">EXAMPLE INTENTS // LOAD, REVIEW, THEN INITIALIZE</p>
+        <div class="preset-grid">
+          <button type="button" class="preset selected" data-preset="spend" aria-pressed="true"><span>01 // SPEND</span><strong>Pending spend</strong><small>Metrics → stage totals → browser table</small></button>
+          <button type="button" class="preset" data-preset="budget" aria-pressed="false"><span>02 // BUDGET</span><strong>Customer budget</strong><small>All metrics → customer totals → preview</small></button>
+          <button type="button" class="preset" data-preset="status" aria-pressed="false"><span>03 // STATUS</span><strong>Approval counts</strong><small>Onboarding rows → approval counts → preview</small></button>
+          <button type="button" class="preset" data-preset="rows" aria-pressed="false"><span>04 // ROWS</span><strong>Raw telemetry</strong><small>Telemetry events → projected rows → preview</small></button>
+        </div>
+      </div>
       <details class="remote-config"><summary>REMOTE SYSTEMONE // OPTIONAL</summary><div class="config-grid"><label class="input-label" for="endpoint">ENDPOINT<input id="endpoint" placeholder="https://gateway.example/v1/systemone" autocomplete="off"></label><label class="input-label" for="model">MODEL<input id="model" value="Cloudflare/clef-flash" autocomplete="off"></label><label class="input-label" for="token">TOKEN // OPTIONAL<input id="token" type="password" autocomplete="off"></label></div><p>Remote mode requires endpoint CORS. Leave endpoint blank for the local WebGPU/CPU model.</p></details>
       <button type="button" class="button primary begin-button" data-action="begin">INITIALIZE DECISION FLOW →</button>
       <div class="intro-meta"><span>WEBGPU DECISION MODEL</span><span>ASCII + RASTER ANIMATION</span><span>REAL DUCKDB OUTPUT</span></div>

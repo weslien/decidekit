@@ -1,5 +1,7 @@
 # Decidekit
 
+![DECIDEKIT // CONTEXT IS THE INTERFACE](assets/readme-banner.svg)
+
 **Live static terminal:** <https://weslien.github.io/decidekit/>
 
 **Repository:** <https://github.com/weslien/decidekit>
@@ -8,7 +10,9 @@ Decidekit is an endpoint-agnostic toolkit for **typed decisions and human-confir
 
 Suggestions are constrained to current valid options. They never advance state or execute work by themselves: applications must explicitly confirm every answer and completion.
 
-## Repository map
+> **CHOICE → CONTEXT → CONFIRM → COMPUTE → COMMIT** // Suggestions never execute.
+
+## 01 // Repository map
 
 | Part | Path | What it provides |
 |---|---|---|
@@ -21,7 +25,7 @@ Suggestions are constrained to current valid options. They never advance state o
 | Deployed static artifact | [`docs/`](docs/) | GitHub Pages site generated from `website/`; deployed from `main` → `/docs` with HTTPS enforced |
 | Agent guidance | [`skills/decidekit/`](skills/decidekit/) and [`AGENTS.md`](AGENTS.md) | Integration, privacy, evaluation, troubleshooting, and release checklists |
 
-## Live WebGPU decision terminal
+## 02 // Live WebGPU decision terminal
 
 [![Decidekit static decision terminal](website/screenshots/04-result.png)](https://weslien.github.io/decidekit/)
 
@@ -33,8 +37,21 @@ The [static terminal](website/README.md) provides an editable goal, seven depend
 - Local mode needs no CDN or credentials and makes no external HTTP requests. Remote mode sends decision context only to the configured CORS-enabled endpoint; DuckDB execution remains local.
 - DuckDB-WASM, workers, compressed engines, and licenses are vendored and checksum-verified. The build does not depend on the separate evroc workspace.
 
+### Example gallery // four dependent flows
+
+Use **EXAMPLE INTENTS** in the introduction to load a goal. Presets never auto-start or auto-answer; every option still requires review and explicit confirmation.
+
+| Preset | Manual path through the dependent options | Verified DuckDB result |
+|---|---|---|
+| **01 // Spend** | metrics → pending → stage → auto → 500 → materialize | 3 stage rows: `43000`, `18000`, `8000` |
+| **02 // Budget** | metrics → all → customer → pinned → 100 → preview | 7 customer rows; largest budget `75000` |
+| **03 // Status** | onboarding → all → approval → pinned → 100 → preview | 3 approval rows: Pending `2`, Approved `1`, Not started `1` |
+| **04 // Rows** | telemetry → all → rows → pinned → 100 → preview | 2 raw events with `project`, `example`, `event_type`, and `document_id` |
+
+Screenshots: [spend](website/screenshots/04-result.png) · [budget](website/screenshots/09-example-budget.png) · [status](website/screenshots/10-example-status.png) · [raw rows](website/screenshots/11-example-rows.png).
+
 ```bash
-# Build and run WebGPU/CPU, context, override, remote, reduced-motion, and mobile checks
+# Build and run WebGPU/CPU, four example flows, override, remote, reduced-motion, and mobile checks
 PYTHONUNBUFFERED=1 python3 website/build.py --test
 
 # Preview the generated site
@@ -46,7 +63,7 @@ python3 website/build.py --pages
 
 Edit `website/`, not generated `docs/`. See the [website guide](website/README.md) for architecture, privacy, hosting, and verification details.
 
-## Python quick start
+## 03 // Python quick start
 
 ```bash
 python3 -m pip install -e .
@@ -123,7 +140,7 @@ python3 examples/pipeline_interview.py --allow-rules
 python3 examples/pipeline_interview.py --allow-rules --yes
 ```
 
-## Decision contract and interview guarantees
+## 04 // Decision contract and interview guarantees
 
 - Requests use `{model, state, questions}`. Choice criteria map option IDs to descriptions; noul returns a probability; score returns an expected level and optional probabilities.
 - Local `options` used to map score IDs and `true_id` / `false_id` used to map noul IDs are removed from the wire payload because some gateways reject them.
@@ -135,7 +152,60 @@ python3 examples/pipeline_interview.py --allow-rules --yes
 - With no client, rules require `allow_rules=True` or an explicit selector. A configured client failure is never replaced silently by rules.
 - Minimize decision state. Send intent, answers, schemas, or result samples only with approval; do not include raw rows by default.
 
-## Build and verify every distribution
+### Wire-contract examples
+
+| Fixture | What to inspect |
+|---|---|
+| [`choice.json`](contracts/decisions/choice.json) | Choice ID normalization and probability validation |
+| [`noul.json`](contracts/decisions/noul.json) | Probability-to-true/false option mapping and local ID removal |
+| [`score.json`](contracts/decisions/score.json) | Score-index-to-option mapping and local options removal |
+| [`invalid-choice.json`](contracts/decisions/invalid-choice.json) | Fail-closed HTTP 502 behavior for an unknown option |
+| [`dynamic-options.json`](contracts/dynamic-options.json) | Options changing with current session state |
+| [`backtracking.json`](contracts/backtracking.json) | Dependent-answer clearing and fresh confirmation |
+
+## 05 // Dynamic options and backtracking
+
+This runnable example uses the labeled offline rules preview only. The datasource options are computed from the previous answer, and going back clears both answers before a new path is confirmed:
+
+```python
+from decidekit import Interview, Option, Step
+
+def datasource_options(session):
+    if session.answers.get("goal") == "spend":
+        return [Option("metrics", "Metrics", "versioned spend rows")]
+    return [Option("onboarding", "Onboarding", "versioned status rows")]
+
+steps = [
+    Step("goal", {"type": "choice", "instructions": "Goal?"}, [
+        Option("spend", "Spend", "SUM(spent)"),
+        Option("status", "Status", "COUNT(*)"),
+    ]),
+    Step("datasource", {"type": "choice", "instructions": "Evidence?"}, datasource_options),
+]
+
+interview = Interview(steps, allow_rules=True)  # offline preview; not Clef
+created = interview.create("Show a dependent choice")
+session_id = created["session"].id
+
+current = interview.answer(session_id, "spend")
+assert [option.id for option in current["question"]["options"]] == ["metrics"]
+interview.answer(session_id, "metrics")
+
+current = interview.back(session_id, "goal")
+assert current["session"].answers == {}
+
+current = interview.answer(session_id, "status")
+assert [option.id for option in current["question"]["options"]] == ["onboarding"]
+interview.answer(session_id, "onboarding")
+
+result = interview.complete(session_id)
+assert result["session"].status == "completed"
+assert interview.complete(session_id) == result  # idempotent completion
+```
+
+See the PyO3, Node, and WASM guides below for dictionary-based and asynchronous implementation examples.
+
+## 06 // Build and verify every distribution
 
 Requirements depend on the target: Python 3.9+, Rust 1.89+, Node 18+, `wasm-pack`, and Playwright Chromium for browser suites. The pure Python package itself has no runtime dependencies.
 
@@ -173,11 +243,11 @@ Distribution guides:
 - [`ui/README.md`](ui/README.md)
 - [`website/README.md`](website/README.md)
 
-## Agent skills
+## 07 // Agent skills
 
 Read **[AGENTS.md](AGENTS.md)** and **[skills/decidekit/SKILL.md](skills/decidekit/SKILL.md)** before designing an integration. The short version: constrain options, minimize state, validate suggestions, require confirmation, journal overrides, preserve configured-endpoint errors, and measure real usage.
 
-## Scope and license
+## 08 // Scope and license
 
 Apache-2.0; see [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE). Decidekit is an independent implementation of the decision-request pattern, not a provider model or endorsement. No provider credentials or provider model weights are included. The static terminal’s small hand-weighted demo scorer is included and explicitly labeled.
 

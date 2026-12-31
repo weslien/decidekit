@@ -31,7 +31,13 @@ def assert_context(page, index):
 
 
 def capture(page, name):
-    page.evaluate("window.scrollTo(0, 0)")
+    page.evaluate("""() => {
+        const root = document.documentElement;
+        const previous = root.style.scrollBehavior;
+        root.style.scrollBehavior = 'auto';
+        window.scrollTo(0, 0);
+        root.style.scrollBehavior = previous;
+    }""")
     page.wait_for_timeout(600)
     page.screenshot(path=str(SHOTS / name), full_page=True)
 
@@ -76,6 +82,16 @@ def complete_flow(page, backtrack=False, override=False, screenshots=True):
             capture(page, "02-shape.png")
         if not advanced:
             confirm(page)
+    page.wait_for_selector('[data-action="complete"]', timeout=90000)
+
+
+def run_manual_flow(page, selections):
+    for index, option_id in enumerate(selections):
+        wait_step(page, index)
+        assert_context(page, index)
+        page.locator(f'[data-option="{option_id}"]').click()
+        assert page.evaluate("window.decidekitDemo.state.selected") == option_id
+        page.locator('[data-action="confirm"]').click()
     page.wait_for_selector('[data-action="complete"]', timeout=90000)
 
 
@@ -147,6 +163,14 @@ def main():
             assert reduced.evaluate("window.decidekitDemo.state.ascii.motion") is False
             assert reduced.evaluate("window.decidekitDemo.state.raster.engine.motion") is False
             assert reduced.locator('#motion-toggle').inner_text() == "MOTION: OFF"
+            presets = reduced.evaluate("window.decidekitDemo.exampleIntents")
+            for key, preset in presets.items():
+                reduced.locator(f'[data-preset="{key}"]').click()
+                assert reduced.locator('#intent').input_value() == preset["intent"]
+                assert reduced.locator(f'[data-preset="{key}"]').get_attribute("aria-pressed") == "true"
+                assert reduced.evaluate("window.decidekitDemo.state.started") is False
+                assert reduced.locator('[data-preset][aria-pressed="true"]').count() == 1
+            reduced.locator('[data-preset="spend"]').click()
             capture(reduced, "08-reduced.png")
             reduced.close()
 
@@ -170,11 +194,66 @@ def main():
             assert not cpu_errors, cpu_errors
             cpu.close()
 
+            examples = browser.new_page(viewport={"width": 1440, "height": 1000})
+            example_errors = []
+            examples.on("pageerror", lambda error: example_errors.append(str(error)))
+            examples.goto(url, wait_until="domcontentloaded")
+            examples.wait_for_function("window.decidekitDemo?.ready === true", timeout=120000)
+            presets = examples.evaluate("window.decidekitDemo.exampleIntents")
+            example_flows = [
+                {
+                    "key": "budget", "selections": ["budget", "metrics", "all", "customer", "pinned", "100", "preview"],
+                    "rows": 7, "shot": "09-example-budget.png",
+                },
+                {
+                    "key": "status", "selections": ["status", "onboarding", "all", "approval", "pinned", "100", "preview"],
+                    "rows": 3, "shot": "10-example-status.png",
+                },
+                {
+                    "key": "rows", "selections": ["rows", "telemetry", "all", "rows", "pinned", "100", "preview"],
+                    "rows": 2, "shot": "11-example-rows.png",
+                },
+            ]
+            for index, example in enumerate(example_flows):
+                if index:
+                    examples.locator('[data-action="restart"]').click()
+                    examples.locator('#intro').wait_for(state="visible")
+                key = example["key"]
+                examples.locator(f'[data-preset="{key}"]').click()
+                assert examples.locator('#intent').input_value() == presets[key]["intent"]
+                examples.locator('[data-action="begin"]').click()
+                run_manual_flow(examples, example["selections"])
+                examples.locator('[data-action="complete"]').click()
+                examples.wait_for_function("(count) => window.decidekitDemo.result?.rowCount === count", arg=example["rows"], timeout=120000)
+                result = examples.evaluate("window.decidekitDemo.result")
+                assert result["materialized"] is False
+                assert not result["sql"].startswith("CREATE TABLE")
+                if key == "budget":
+                    assert [row["total_budget"] for row in result["rows"]] == [75000, 65000, 60000, 55000, 50000, 45000, 40000]
+                elif key == "status":
+                    assert {row["approval"]: row["row_count"] for row in result["rows"]} == {"Approved": 1, "Pending": 2, "Not started": 1}
+                else:
+                    assert result["columns"] == ["project", "example", "event_type", "document_id"]
+                print("EXAMPLE", key, result["rowCount"], result["rows"])
+                capture(examples, example["shot"])
+                assert examples.locator('.timeline-step').count() == 8
+                assert "REVIEW" in examples.locator('.timeline-step').last.inner_text()
+                assert examples.locator('.timeline-step.current').evaluate("(element) => getComputedStyle(element).opacity") == "1"
+                positions = examples.evaluate("""() => ({
+                    last: document.querySelector('.timeline-step:last-child').getBoundingClientRect().bottom,
+                    card: document.querySelector('.rail-card').getBoundingClientRect().top,
+                })""")
+                assert positions["last"] <= positions["card"] + 1, positions
+            assert not example_errors, example_errors
+            examples.close()
+
             mobile = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
             mobile_errors = []
             mobile.on("pageerror", lambda error: mobile_errors.append(str(error)))
             mobile.goto(url, wait_until="domcontentloaded")
             mobile.wait_for_function("window.decidekitDemo?.ready === true", timeout=120000)
+            assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            mobile.locator('.example-presets').screenshot(path=str(SHOTS / "12-mobile-presets.png"))
             mobile.locator('[data-action="begin"]').click()
             complete_flow(mobile, screenshots=False)
             mobile.locator('[data-action="complete"]').click()
@@ -199,7 +278,7 @@ def main():
             assert not mobile_errors, mobile_errors
             mobile.close()
             browser.close()
-        print("Static WebGPU/CPU, manual override, context, backtrack, remote auth, reduced-motion, DuckDB, and mobile checks passed")
+        print("Static WebGPU/CPU, four example flows, manual override, context, backtrack, remote auth, reduced-motion, DuckDB, and mobile checks passed")
     finally:
         server.shutdown()
         server.server_close()

@@ -1,5 +1,5 @@
 import {
-  STEPS, DEFAULT_INTENT, createSession, currentStep, getOptions, buildContext,
+  STEPS, DEFAULT_INTENT, EXAMPLE_INTENTS, createSession, currentStep, getOptions, buildContext,
   answerSession, backSession, nativeSteps, buildNodes, compileSQL,
 } from './flow.js';
 import { TinyDecisionModel } from './model.js';
@@ -284,7 +284,7 @@ function renderReview() {
   const nodes = buildNodes(state.session);
   const output = nodes.at(-1).table;
   const result = state.result;
-  container.innerHTML = `<section class="review-card"><p class="kicker">DEPENDENCY CHAIN // VERIFIED</p><div class="node-list">${nodes.map((node, index) => `<div class="node-row"><span>${String(index + 1).padStart(2, '0')}</span><strong>${esc(node.type)}</strong><small>${esc(node.table || node.column || node.groupBy || node.alias || '')}</small></div>`).join('')}</div><label class="sql-label">COMPILED SQL // ${esc(output)}</label><pre class="sql">${esc(compileSQL(state.session, state.session.answers.execution === 'async'))}</pre>${state.running ? '<p class="computing">LOADING DUCKDB-WASM // EXECUTING REAL ROWS...</p>' : ''}${result ? `<div class="result-meta"><span>${esc(result.engine.toUpperCase())}</span><span>${result.rowCount} ROWS</span><span>${result.materialized ? 'MATERIALIZED' : 'PREVIEW'} // ${esc(result.outputTable)}</span>${result.materialized ? '<span>BROWSER SESSION // NOT DURABLE</span>' : ''}</div><div class="example-table-wrap" tabindex="0" role="region" aria-label="Pipeline result"><table class="example-table result-table"><thead><tr>${result.columns.map((column) => `<th>${esc(column)}<small>${esc(result.types[column])}</small></th>`).join('')}</tr></thead><tbody>${result.rows.map((row) => `<tr>${result.columns.map((column) => `<td>${esc(row[column])}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="result-sql">${esc(result.sql)}</p>` : `<button type="button" class="button primary" data-action="complete" ${state.busy ? 'disabled' : ''}>${state.session.answers.execution === 'async' ? 'MATERIALIZE IN BROWSER' : 'RUN PREVIEW'}</button>`}</section>`;
+  container.innerHTML = `<section class="review-card"><p class="kicker">DEPENDENCY CHAIN // VERIFIED</p><div class="node-list">${nodes.map((node, index) => `<div class="node-row"><span>${String(index + 1).padStart(2, '0')}</span><strong>${esc(node.type)}</strong><small>${esc(node.table || node.column || node.groupBy || node.alias || '')}</small></div>`).join('')}</div><label class="sql-label">COMPILED SQL // ${esc(output)}</label><pre class="sql">${esc(compileSQL(state.session, state.session.answers.execution === 'async'))}</pre>${state.running ? '<p class="computing">LOADING DUCKDB-WASM // EXECUTING REAL ROWS...</p>' : ''}${result ? `<div class="result-meta"><span>${esc(result.engine.toUpperCase())}</span><span>${result.rowCount} ROWS</span><span>${result.materialized ? 'MATERIALIZED' : 'PREVIEW'} // ${esc(result.outputTable)}</span>${result.materialized ? '<span>BROWSER SESSION // NOT DURABLE</span>' : ''}</div><div class="example-table-wrap" tabindex="0" role="region" aria-label="Pipeline result"><table class="example-table result-table"><thead><tr>${result.columns.map((column) => `<th>${esc(column)}<small>${esc(result.types[column])}</small></th>`).join('')}</tr></thead><tbody>${result.rows.map((row) => `<tr>${result.columns.map((column) => `<td>${esc(row[column])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : `<button type="button" class="button primary" data-action="complete" ${state.busy ? 'disabled' : ''}>${state.session.answers.execution === 'async' ? 'MATERIALIZE IN BROWSER' : 'RUN PREVIEW'}</button>`}</section>`;
 }
 
 function renderControls() {
@@ -343,6 +343,7 @@ async function boot() {
     render();
     window.decidekitDemo = {
       ready: true,
+      exampleIntents: EXAMPLE_INTENTS,
       state,
       get session() { return state.session; },
       get options() { return state.options; },
@@ -360,6 +361,18 @@ async function boot() {
 }
 
 document.addEventListener('click', (event) => {
+  const preset = event.target.closest('[data-preset]');
+  if (preset) {
+    const selected = EXAMPLE_INTENTS[preset.dataset.preset];
+    if (!selected) return;
+    $('#intent').value = selected.intent;
+    document.querySelectorAll('[data-preset]').forEach((button) => {
+      const active = button === preset;
+      button.classList.toggle('selected', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    return;
+  }
   const option = event.target.closest('[data-option]');
   if (option) {
     state.selected = option.dataset.option;
@@ -401,6 +414,12 @@ document.addEventListener('keydown', (event) => {
 });
 
 document.addEventListener('input', (event) => {
+  if (event.target.id === 'intent') {
+    document.querySelectorAll('[data-preset]').forEach((button) => {
+      button.classList.remove('selected');
+      button.setAttribute('aria-pressed', 'false');
+    });
+  }
   if (event.target.id === 'endpoint') state.remoteConfig.endpoint = event.target.value;
   if (event.target.id === 'model') state.remoteConfig.model = event.target.value;
   if (event.target.id === 'token') state.remoteConfig.token = event.target.value;

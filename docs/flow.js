@@ -1,5 +1,24 @@
 export const DEFAULT_INTENT = 'Build and asynchronously materialize pending spend by stage. Allow compatible additive updates and keep 500 rows.';
 
+export const EXAMPLE_INTENTS = {
+  spend: {
+    tag: '01 // SPEND', label: 'Pending spend', description: 'Metrics → stage totals → browser table',
+    intent: DEFAULT_INTENT,
+  },
+  budget: {
+    tag: '02 // BUDGET', label: 'Customer budget', description: 'All metrics → customer totals → preview',
+    intent: 'Summarize budget by customer across all metric rows. Pin the reviewed version and preview at most 100 rows.',
+  },
+  status: {
+    tag: '03 // STATUS', label: 'Approval counts', description: 'Onboarding rows → approval counts → preview',
+    intent: 'Count onboarding rows by approval. Use the onboarding status datasource, pin version 1, and preview at most 100 rows.',
+  },
+  rows: {
+    tag: '04 // ROWS', label: 'Raw telemetry', description: 'Telemetry events → projected rows → preview',
+    intent: 'Extract raw customer onboarding telemetry events. Keep all rows, pin version 1, and preview at most 100 rows.',
+  },
+};
+
 export const STEPS = [
   { id: 'goal', title: 'Define the outcome', kicker: '01 // GOAL', instruction: 'What decision should this pipeline support?', art: 'target' },
   { id: 'datasource', title: 'Choose the evidence', kicker: '02 // DATASOURCE', instruction: 'Which versioned rows can answer it?', art: 'database' },

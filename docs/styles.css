@@ -37,15 +37,16 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .layout { display: grid; grid-template-columns: 220px minmax(0,1.55fr) minmax(290px,.75fr); min-height: calc(100vh - 116px); }
 .rail { padding: 18px 14px; border-right: 1px solid var(--line); }
 .kicker { margin: 0 0 9px; color: var(--acid); font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
-#timeline { position: sticky; top: 82px; display: flex; flex-direction: column; gap: 3px; }
+#timeline { position: sticky; z-index: 2; top: 82px; padding-bottom: 8px; background: var(--ink); display: flex; flex-direction: column; gap: 3px; }
 .timeline-step { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 7px; width: 100%; padding: 10px 8px; color: var(--muted); text-align: left; background: transparent; border: 0; border-left: 3px solid transparent; font-size: 11px; }
 .timeline-step span { color: inherit; font-size: 10px; }
 .timeline-step small { font-size: 8px; }
 .timeline-step.done { color: var(--paper); border-left-color: var(--acid); }
 .timeline-step.current { color: var(--ink); background: var(--acid); border-left-color: var(--orange); font-weight: 900; }
+.timeline-step.current:disabled { cursor: default; opacity: 1; }
 .timeline-step.locked { opacity: .42; }
 .timeline-step:not(:disabled):hover { color: var(--ink); background: var(--paper); }
-.rail-card { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; line-height: 1.55; }
+.rail-card { position: relative; z-index: 1; margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10px; line-height: 1.55; }
 .rail-card p:not(.kicker) { margin: 0 0 10px; }
 .rail-card a { color: var(--acid); text-decoration: none; }
 .rail-card a:hover { color: var(--orange); }
@@ -102,8 +103,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .node-row strong { text-transform: uppercase; }
 .node-row small { color: var(--muted); overflow-wrap: anywhere; }
 .sql-label { display: block; margin: 12px 0 6px; color: var(--acid); font-size: 9px; }
-.sql, .result-sql { max-height: none; padding: 11px; overflow: visible; color: var(--ink); background: var(--paper); font-size: 10px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.result-sql { margin-top: 10px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); }
+.sql { max-height: none; padding: 11px; overflow: visible; color: var(--ink); background: var(--paper); font-size: 10px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .result-meta { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 8px; color: var(--acid); font-size: 9px; }
 .result-table th { color: var(--ink); background: var(--acid); }
 .result-table td { color: var(--paper); }
@@ -121,6 +121,16 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
 .input-label { display: block; margin-top: 14px; color: var(--acid); font-size: 10px; letter-spacing: 1px; }
 .input-label input, .input-label textarea { width: 100%; margin-top: 6px; padding: 10px; color: var(--paper); background: var(--panel); border: 1px solid var(--line); border-radius: 0; }
 .input-label textarea { min-height: 88px; resize: vertical; line-height: 1.5; }
+.example-presets { margin-top: 14px; padding: 0 6px 6px 0; }
+.example-presets .input-label { margin-top: 0; margin-bottom: 8px; }
+.preset-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
+.preset { min-width: 0; padding: 11px; color: var(--paper); text-align: left; background: var(--panel); border: 2px solid var(--line); }
+.preset:hover, .preset.selected { color: var(--ink); background: var(--acid); border-color: var(--acid); box-shadow: 5px 5px 0 var(--orange); }
+.preset span { display: block; margin-bottom: 5px; color: var(--orange); font-size: 8px; font-weight: 700; letter-spacing: 1px; }
+.preset strong { display: block; font-family: var(--display); font-size: 19px; line-height: 1; text-transform: uppercase; }
+.preset small { display: block; margin-top: 6px; color: var(--muted); font-size: 10px; line-height: 1.45; }
+.preset:hover span, .preset.selected span { padding: 2px 4px; color: var(--ink); background: var(--orange); }
+.preset:hover small, .preset.selected small { padding: 4px 5px; color: #050607; background: var(--paper); font-weight: 700; }
 .remote-config { margin-top: 14px; padding: 10px; border: 1px solid var(--line); }
 .remote-config summary { color: var(--acid); cursor: pointer; font-size: 10px; }
 .remote-config p { color: var(--muted); font-size: 9px; }
@@ -150,7 +160,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex]:fo
   #step-title { font-size: clamp(34px,12vw,58px); letter-spacing: -2px; }
   .options { grid-template-columns: 1fr; }
   .context-panel { padding: 14px 13px; border-top: 1px solid var(--line); }
-  .config-grid { grid-template-columns: 1fr; }
+  .config-grid, .preset-grid { grid-template-columns: 1fr; }
+  .preset:hover, .preset.selected { box-shadow: 3px 3px 0 var(--orange); }
   .intro { padding: 10px; }
   .intro-card { box-shadow: 7px 7px 0 var(--orange); }
   .intro-card h1 { letter-spacing: -3px; }

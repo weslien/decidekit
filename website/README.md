@@ -2,6 +2,8 @@
 
 **Live site:** <https://weslien.github.io/decidekit/>
 
+![DECIDEKIT // CONTEXT IS THE INTERFACE](../assets/readme-banner.svg)
+
 A retro-modern, static browser demo of the Decidekit interview contract. It combines a persistent WebGPU raster, animated ASCII, stark phosphor/orange/paper contrasts, and a real dependent decision flow. Seven model-question stages lead to a non-question review screen; every prior answer is included in the next scoring context.
 
 ![Completed decision flow](screenshots/04-result.png)
@@ -19,6 +21,19 @@ Suggestions never advance the interview by themselves. Completion is a separate 
 ## Privacy
 
 Local mode keeps the intent, answers, schemas, and embedded rows on the device. Remote mode sends the displayed decision context to the configured endpoint: goal, ordered answers/history, current pipeline, datasource ID/version/schema, and valid option metadata. It does not send the embedded CSV rows. The optional token is sent as a bearer token only to that endpoint, which must allow browser CORS. DuckDB execution remains local in both modes.
+
+## Example gallery
+
+The introduction’s **EXAMPLE INTENTS** buttons load these goals without starting the interview or choosing answers. The paths below were run manually and verified against real DuckDB-WASM output.
+
+| Preset and goal | Dependent path | Verified result |
+|---|---|---|
+| **Spend** — “Build and asynchronously materialize pending spend by stage. Allow compatible additive updates and keep 500 rows.” | metrics → pending → stage → auto → 500 → materialize | 3 rows: Security review `43000`, Implementation `18000`, Portal setup `8000`; browser-session table |
+| **Budget** — “Summarize budget by customer across all metric rows. Pin the reviewed version and preview at most 100 rows.” | metrics → all → customer → pinned → 100 → preview | 7 customer totals, ordered from `75000` to `40000`; no table created |
+| **Status** — “Count onboarding rows by approval. Use the onboarding status datasource, pin version 1, and preview at most 100 rows.” | onboarding → all → approval → pinned → 100 → preview | Pending `2`, Approved `1`, Not started `1`; no table created |
+| **Rows** — “Extract raw customer onboarding telemetry events. Keep all rows, pin version 1, and preview at most 100 rows.” | telemetry → all → rows → pinned → 100 → preview | 2 raw events with four projected columns; no table created |
+
+Screenshots: [budget](screenshots/09-example-budget.png), [approval counts](screenshots/10-example-status.png), and [raw telemetry](screenshots/11-example-rows.png). Editing the intent textarea clears the preset selection so custom goals are explicit.
 
 ## Build and preview
 
@@ -46,6 +61,7 @@ PYTHONUNBUFFERED=1 python3 website/build.py --test
 The suite covers:
 
 - WebGPU raster/model boot, probabilities summing to one, and zero external HTTP requests in local mode.
+- All four intent presets plus manual budget, approval-count, and raw-telemetry flows with exact DuckDB results.
 - Ordered prior-decision context at every stage.
 - Manual override, dependent-answer changes, and backtracking.
 - Real DuckDB materialization with the expected three rows.
